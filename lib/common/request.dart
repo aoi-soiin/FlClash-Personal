@@ -122,6 +122,7 @@ class Request {
     if (!appUpdatesEnabled) {
       return Future.error(StateError('App updates are disabled'));
     }
+    if (updateRepository != repository) return latestRelease();
     return switch (channel) {
       UpdateChannel.stable => latestRelease(),
       UpdateChannel.pre => newestOfAllReleases(),

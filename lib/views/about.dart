@@ -29,7 +29,7 @@ class AboutView extends ConsumerWidget {
     if (!appUpdatesEnabled) return;
     if (ref.read(loadingProvider(LoadingTag.checkUpdate))) return;
     final commonAction = ref.read(commonActionProvider.notifier);
-    final channel = ref.read(appSettingProvider).updateChannel;
+    const channel = UpdateChannel.stable;
     final result = await globalState.loadingRun(
       () async => (release: await request.checkForUpdate(channel)),
       title: context.appLocalizations.checkUpdate,
@@ -104,19 +104,6 @@ class AboutView extends ConsumerWidget {
                       .update(
                         (state) => state.copyWith(autoCheckUpdate: value),
                       ),
-                ),
-                ConfigOptionsItem<UpdateChannel>(
-                  leading: const _GlyphBadge(glyph: AppGlyphs.updateChannel),
-                  minHeight: badgeRowHeight,
-                  title: (l) => l.updateChannel,
-                  options: UpdateChannel.values,
-                  textBuilder: (channel) => channel.label,
-                  selector: appSettingProvider.select(
-                    (state) => state.updateChannel,
-                  ),
-                  onChanged: (ref, value) => ref
-                      .read(appSettingProvider.notifier)
-                      .update((state) => state.copyWith(updateChannel: value)),
                 ),
               ],
             ),
@@ -225,7 +212,7 @@ class _AboutHero extends StatelessWidget {
             alignment: WrapAlignment.center,
             children: [
               _Pill(
-                label: installedVersionLabel(globalState.packageInfo.version),
+                label: 'v${globalState.packageInfo.version}',
                 color: colorScheme.primary,
                 foregroundColor: colorScheme.onPrimary,
               ),

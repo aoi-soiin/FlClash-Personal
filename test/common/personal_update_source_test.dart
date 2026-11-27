@@ -11,6 +11,7 @@ import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_version.dart';
 import 'package:fl_clash/common/request.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _PersonalAdapter implements HttpClientAdapter {
@@ -55,6 +56,21 @@ void main() {
       client.dio.close(force: true);
       client.releaseDio.close(force: true);
       await directory.delete(recursive: true);
+    });
+
+    test('legacy prerelease settings still select stable releases', () async {
+      final adapter = _PersonalAdapter((options) {
+        expect(options.uri.path, endsWith('/latest'));
+        return ResponseBody.fromString(
+          jsonEncode({'tag_name': tag}),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+      client.dio.httpClientAdapter = adapter;
+      expect((await client.newestRelease(UpdateChannel.pre))['tag_name'], tag);
     });
 
     test('checks and verified downloads use the personal repository', () async {

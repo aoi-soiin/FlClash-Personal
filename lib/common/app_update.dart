@@ -80,7 +80,9 @@ ReleaseVersion installedReleaseVersion(
 String installedVersionLabel(
   String packageVersion, {
   String builtTag = _builtReleaseTag,
-}) => ReleaseVersion.tryParse(builtTag)?.toString() ?? 'v$packageVersion';
+}) => builtTag.contains('-personal.')
+    ? 'v$packageVersion'
+    : ReleaseVersion.tryParse(builtTag)?.toString() ?? 'v$packageVersion';
 
 /// The installed version as the update card sets it beside a tag without its
 /// leading `v`.
