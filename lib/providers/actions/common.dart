@@ -92,7 +92,7 @@ class CommonAction extends _$CommonAction {
 
   Future<bool> autoCheckUpdate() async {
     final setting = ref.read(appSettingProvider);
-    if (!setting.autoCheckUpdate) return false;
+    if (!appUpdatesEnabled || !setting.autoCheckUpdate) return false;
     final Map<String, dynamic>? res;
     try {
       res = await request.checkForUpdate(setting.updateChannel);
@@ -155,6 +155,7 @@ class CommonAction extends _$CommonAction {
     Map<String, dynamic>? data,
     bool isUser = false,
   }) async {
+    if (!appUpdatesEnabled) return;
     if (data != null) {
       final context = globalState.navigatorKey.currentContext!;
       final tag = data['tag_name'] as String;
@@ -189,11 +190,13 @@ class CommonAction extends _$CommonAction {
   }
 
   void _openReleasePage(String tag) {
+    if (!appUpdatesEnabled) return;
     unawaited(openReleasePage(tag));
   }
 
   /// Downloads the latest release for this build even when it is not newer.
   Future<void> testUpdateDownload() async {
+    if (!appUpdatesEnabled) return;
     final asset = selfUpdateAsset;
     if (asset == null || ref.read(updateDownloadStateProvider) != null) {
       return;
@@ -210,6 +213,7 @@ class CommonAction extends _$CommonAction {
   }
 
   Future<void> _downloadUpdate(String tag, String name) async {
+    if (!appUpdatesEnabled) return;
     final download = ref.read(updateDownloadStateProvider.notifier);
     if (download.value != null) return;
     final cancelToken = CancelToken();
@@ -286,6 +290,7 @@ class CommonAction extends _$CommonAction {
   }
 
   Future<void> installUpdate() async {
+    if (!appUpdatesEnabled) return;
     final download = ref.read(updateDownloadStateProvider);
     if (download is! UpdateReady) return;
     if (system.isAndroid) {

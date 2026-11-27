@@ -138,6 +138,10 @@ const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
 const repository = 'chen08209/FlClash';
+const updateRepository = String.fromEnvironment(
+  'UPDATE_REPOSITORY',
+  defaultValue: repository,
+);
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;
 const defaultTestUrl = 'https://www.gstatic.com/generate_204';

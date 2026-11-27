@@ -4083,4 +4083,65 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同じフィールドの条件はいずれか一つ、異なるフィールドの条件はすべてに一致します。';
+
+  @override
+  String get routeBoard => 'ルート';
+
+  @override
+  String get routeNoConnection => 'アクティブな接続なし';
+
+  @override
+  String get routeUnavailable => '接続情報を取得できません';
+
+  @override
+  String get routeEstimateNotice =>
+      '論理ルートのみを表示します。国の位置は概算、ノードの位置は名前からの推定です。traceroute ではありません。不明な位置は表示しません。';
+
+  @override
+  String get routeLocalExit => 'ローカル出口 IP';
+
+  @override
+  String get routeSourceAddress => '送信元アドレス';
+
+  @override
+  String get routeRegion => '国 / 地域';
+
+  @override
+  String get routeCarrier => 'ネットワーク / ASN';
+
+  @override
+  String get routeNode => 'プロキシノード';
+
+  @override
+  String get routeChain => '完全なチェーン';
+
+  @override
+  String get routeNodeEstimate => 'ノード地域（推定）';
+
+  @override
+  String get routeDomain => 'ドメイン';
+
+  @override
+  String get routeDestinationAddress => '宛先 IP';
+
+  @override
+  String get routeProtocol => 'プロトコル';
+
+  @override
+  String get routeProcess => 'プロセス / アプリ';
+
+  @override
+  String get routeRule => '一致したルール';
+
+  @override
+  String get routeEstablished => '接続開始';
+
+  @override
+  String get routeDevice => '端末';
+
+  @override
+  String get hideRouteInfo => 'ルート情報を隠す';
+
+  @override
+  String get showRouteInfo => 'ルート情報を表示';
 }

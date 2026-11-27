@@ -385,7 +385,7 @@ void main() {
         dashboardStateProvider.overrideWithValue(
           const DashboardState(
             dashboardWidgets: [
-              DashboardWidget.networkSpeed,
+              DashboardWidget.routing,
               DashboardWidget.outboundMode,
             ],
           ),
@@ -412,13 +412,14 @@ void main() {
     await tester.tap(find.byTooltip('Edit dashboard'));
     await tester.pump(const Duration(milliseconds: 500));
 
-    await tester.tap(find.byTooltip('Remove Network speed'));
+    await tester.tap(find.byTooltip('Remove Routing'));
     await tester.pump();
     await tester.binding.handlePopRoute();
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(DashboardEditor), findsNothing);
     expect(container.read(appSettingProvider).dashboardWidgets, [
+      DashboardWidget.networkSpeed,
       DashboardWidget.outboundMode,
       DashboardWidget.networkTakeover,
     ]);

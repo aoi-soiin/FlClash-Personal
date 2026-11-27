@@ -7529,6 +7529,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conditions on one field match any of them, on different fields all.'**
   String get httpConditionTip;
+
+  /// No description provided for @routeBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing'**
+  String get routeBoard;
+
+  /// No description provided for @routeNoConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No active connection'**
+  String get routeNoConnection;
+
+  /// No description provided for @routeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection information unavailable'**
+  String get routeUnavailable;
+
+  /// No description provided for @routeEstimateNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Logical route only. Country locations are approximate; node locations are inferred from names. This is not traceroute. Missing locations remain unknown.'**
+  String get routeEstimateNotice;
+
+  /// No description provided for @routeLocalExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Local exit IP'**
+  String get routeLocalExit;
+
+  /// No description provided for @routeSourceAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Source address'**
+  String get routeSourceAddress;
+
+  /// No description provided for @routeRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Country / region'**
+  String get routeRegion;
+
+  /// No description provided for @routeCarrier.
+  ///
+  /// In en, this message translates to:
+  /// **'Network / ASN'**
+  String get routeCarrier;
+
+  /// No description provided for @routeNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy node'**
+  String get routeNode;
+
+  /// No description provided for @routeChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Full chain'**
+  String get routeChain;
+
+  /// No description provided for @routeNodeEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Node region (estimated)'**
+  String get routeNodeEstimate;
+
+  /// No description provided for @routeDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get routeDomain;
+
+  /// No description provided for @routeDestinationAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination IP'**
+  String get routeDestinationAddress;
+
+  /// No description provided for @routeProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get routeProtocol;
+
+  /// No description provided for @routeProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Process / application'**
+  String get routeProcess;
+
+  /// No description provided for @routeRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched rule'**
+  String get routeRule;
+
+  /// No description provided for @routeEstablished.
+  ///
+  /// In en, this message translates to:
+  /// **'Established'**
+  String get routeEstablished;
+
+  /// No description provided for @routeDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get routeDevice;
+
+  /// No description provided for @hideRouteInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide routing information'**
+  String get hideRouteInfo;
+
+  /// No description provided for @showRouteInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Show routing information'**
+  String get showRouteInfo;
 }
 
 class _AppLocalizationsDelegate

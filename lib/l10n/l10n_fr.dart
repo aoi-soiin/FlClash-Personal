@@ -4338,4 +4338,65 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Les conditions d’un même champ en demandent une seule, celles de champs différents toutes.';
+
+  @override
+  String get routeBoard => 'Routage';
+
+  @override
+  String get routeNoConnection => 'Aucune connexion active';
+
+  @override
+  String get routeUnavailable => 'Informations de connexion indisponibles';
+
+  @override
+  String get routeEstimateNotice =>
+      'Trajet logique uniquement. Les positions des pays sont approximatives et celles des nœuds sont déduites des noms. Ce n’est pas un traceroute. Les positions manquantes restent inconnues.';
+
+  @override
+  String get routeLocalExit => 'IP de sortie locale';
+
+  @override
+  String get routeSourceAddress => 'Adresse source';
+
+  @override
+  String get routeRegion => 'Pays / région';
+
+  @override
+  String get routeCarrier => 'Réseau / ASN';
+
+  @override
+  String get routeNode => 'Nœud proxy';
+
+  @override
+  String get routeChain => 'Chaîne complète';
+
+  @override
+  String get routeNodeEstimate => 'Région du nœud (estimée)';
+
+  @override
+  String get routeDomain => 'Domaine';
+
+  @override
+  String get routeDestinationAddress => 'IP de destination';
+
+  @override
+  String get routeProtocol => 'Protocole';
+
+  @override
+  String get routeProcess => 'Processus / application';
+
+  @override
+  String get routeRule => 'Règle correspondante';
+
+  @override
+  String get routeEstablished => 'Établie le';
+
+  @override
+  String get routeDevice => 'Appareil';
+
+  @override
+  String get hideRouteInfo => 'Masquer les informations de routage';
+
+  @override
+  String get showRouteInfo => 'Afficher les informations de routage';
 }

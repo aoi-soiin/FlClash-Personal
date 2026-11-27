@@ -465,7 +465,7 @@ enum FunctionTag {
 
 enum DashboardWidget {
   currentOutbound,
-  networkSpeed,
+  networkSpeed(platforms: desktopPlatforms),
   outboundMode,
   vpnButton(platforms: [SupportPlatform.Android]),
   networkTakeover(platforms: desktopPlatforms),
@@ -474,7 +474,8 @@ enum DashboardWidget {
   proxyGroups,
   connectionStats,
   intranetIp,
-  memoryInfo;
+  memoryInfo,
+  routing(platforms: [SupportPlatform.Android]);
 
   final List<SupportPlatform> platforms;
 

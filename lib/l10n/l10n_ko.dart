@@ -4161,4 +4161,65 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get httpConditionTip =>
       '같은 필드의 조건은 하나만 맞으면 되고, 다른 필드의 조건은 모두 맞아야 합니다.';
+
+  @override
+  String get routeBoard => '라우팅';
+
+  @override
+  String get routeNoConnection => '활성 연결 없음';
+
+  @override
+  String get routeUnavailable => '연결 정보를 사용할 수 없음';
+
+  @override
+  String get routeEstimateNotice =>
+      '논리 경로만 표시합니다. 국가 위치는 근사치이며 노드 위치는 이름으로 추정합니다. traceroute가 아닙니다. 알 수 없는 위치는 표시하지 않습니다.';
+
+  @override
+  String get routeLocalExit => '로컬 출구 IP';
+
+  @override
+  String get routeSourceAddress => '출발지 주소';
+
+  @override
+  String get routeRegion => '국가 / 지역';
+
+  @override
+  String get routeCarrier => '네트워크 / ASN';
+
+  @override
+  String get routeNode => '프록시 노드';
+
+  @override
+  String get routeChain => '전체 체인';
+
+  @override
+  String get routeNodeEstimate => '노드 지역 (추정)';
+
+  @override
+  String get routeDomain => '도메인';
+
+  @override
+  String get routeDestinationAddress => '대상 IP';
+
+  @override
+  String get routeProtocol => '프로토콜';
+
+  @override
+  String get routeProcess => '프로세스 / 앱';
+
+  @override
+  String get routeRule => '일치한 규칙';
+
+  @override
+  String get routeEstablished => '연결 시작';
+
+  @override
+  String get routeDevice => '기기';
+
+  @override
+  String get hideRouteInfo => '라우팅 정보 숨기기';
+
+  @override
+  String get showRouteInfo => '라우팅 정보 표시';
 }

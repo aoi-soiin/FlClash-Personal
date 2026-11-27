@@ -1,0 +1,23 @@
+Local dashboard flag assets
+
+24 PNG icons: 离歌图标库 (Lige), supplied through the user's ligeicon.json.
+Source: https://github.com/lige47/QuanX-icon-rule
+Current upstream: https://github.com/lige47/lige_icon
+Upstream requests attribution when referencing or redistributing its work.
+Original PNG bytes are retained; the UI excludes transparent canvas margins.
+
+CN: https://github.com/hampusborgos/country-flags/blob/main/svg/cn.svg
+Upstream describes the flag artwork as public domain.
+Rendered locally from the SVG at its native 3:2 ratio with resvg-py 0.5.0.
+
+Exact source URLs, SHA-256 values, visible rectangles and saved upstream
+READMEs are included with the source in assets_source/flags/.
+These URLs are attribution only. Runtime flag rendering uses local assets.
+
+SVG supplement: 230 flags from hampusborgos/country-flags.
+The original SVGs are retained under assets_source/flags/svg/ in the source.
+Runtime assets are precompiled .svg.vec vectors, generated with
+vector_graphics_compiler 1.3.0. No SVG parsing is needed to display these flags.
+Pinned upstream commit: c09927e63705529bbf59ca6684cd9b23225dddad
+Original source aspect ratios are retained. UK is a lookup alias for GB.
+The upstream README describes the flag artwork as public domain.

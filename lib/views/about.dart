@@ -26,6 +26,7 @@ class AboutView extends ConsumerWidget {
   ];
 
   Future<void> _checkUpdate(BuildContext context, WidgetRef ref) async {
+    if (!appUpdatesEnabled) return;
     if (ref.read(loadingProvider(LoadingTag.checkUpdate))) return;
     final commonAction = ref.read(commonActionProvider.notifier);
     final channel = ref.read(appSettingProvider).updateChannel;
@@ -87,43 +88,46 @@ class AboutView extends ConsumerWidget {
             },
           ),
           const SizedBox(height: 8),
-          generateSection(
-            title: appLocalizations.update,
-            items: [
-              ConfigToggleItem(
-                leading: const _GlyphBadge(glyph: AppGlyphs.autoCheckUpdate),
-                minHeight: badgeRowHeight,
-                title: (l) => l.autoCheckUpdate,
-                selector: appSettingProvider.select(
-                  (state) => state.autoCheckUpdate,
+          if (appUpdatesEnabled)
+            generateSection(
+              title: appLocalizations.update,
+              items: [
+                ConfigToggleItem(
+                  leading: const _GlyphBadge(glyph: AppGlyphs.autoCheckUpdate),
+                  minHeight: badgeRowHeight,
+                  title: (l) => l.autoCheckUpdate,
+                  selector: appSettingProvider.select(
+                    (state) => state.autoCheckUpdate,
+                  ),
+                  onChanged: (ref, value) => ref
+                      .read(appSettingProvider.notifier)
+                      .update(
+                        (state) => state.copyWith(autoCheckUpdate: value),
+                      ),
                 ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(autoCheckUpdate: value)),
-              ),
-              ConfigOptionsItem<UpdateChannel>(
-                leading: const _GlyphBadge(glyph: AppGlyphs.updateChannel),
-                minHeight: badgeRowHeight,
-                title: (l) => l.updateChannel,
-                options: UpdateChannel.values,
-                textBuilder: (channel) => channel.label,
-                selector: appSettingProvider.select(
-                  (state) => state.updateChannel,
+                ConfigOptionsItem<UpdateChannel>(
+                  leading: const _GlyphBadge(glyph: AppGlyphs.updateChannel),
+                  minHeight: badgeRowHeight,
+                  title: (l) => l.updateChannel,
+                  options: UpdateChannel.values,
+                  textBuilder: (channel) => channel.label,
+                  selector: appSettingProvider.select(
+                    (state) => state.updateChannel,
+                  ),
+                  onChanged: (ref, value) => ref
+                      .read(appSettingProvider.notifier)
+                      .update((state) => state.copyWith(updateChannel: value)),
                 ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(updateChannel: value)),
-              ),
-            ],
-          ),
+              ],
+            ),
           generateSection(
             title: appLocalizations.more,
             items: [
               _buildLinkItem(
                 glyph: AppGlyphs.code,
                 title: appLocalizations.project,
-                url: 'https://github.com/$repository',
-                label: 'github.com/$repository',
+                url: 'https://github.com/$updateRepository',
+                label: 'github.com/$updateRepository',
               ),
               _buildLinkItem(
                 glyph: AppGlyphs.cpu,
@@ -244,12 +248,13 @@ class _AboutHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          TonalButton(
-            size: TonalButtonSize.bar,
-            glyph: AppGlyphs.sync,
-            label: appLocalizations.checkUpdate,
-            onPressed: isCheckingUpdate ? null : onCheckUpdate,
-          ),
+          if (appUpdatesEnabled)
+            TonalButton(
+              size: TonalButtonSize.bar,
+              glyph: AppGlyphs.sync,
+              label: appLocalizations.checkUpdate,
+              onPressed: isCheckingUpdate ? null : onCheckUpdate,
+            ),
         ],
       ),
     );

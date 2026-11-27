@@ -15,11 +15,16 @@ import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
+import 'package:fl_clash/widgets/local_country_flag.dart';
+import 'package:fl_clash/widgets/outbound_info_reveal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
 import 'package:prism_ui/prism_ui.dart';
+
+bool get _androidDashboard =>
+    system.isAndroid || const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
@@ -350,6 +355,7 @@ class _ExitRow extends StatelessWidget {
           size: metrics.badgeSize,
           active: active,
           checking: checking,
+          loading: loading,
           onRefresh: onRefresh,
         ),
         Expanded(
@@ -361,25 +367,42 @@ class _ExitRow extends StatelessWidget {
                     metrics.ip.leading * DashboardDensityScope.scaleOf(context),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: ip,
+                  child: OutboundInfoReveal(
+                    identity: info?.ip ?? (failed ? 'failed' : 'loading'),
+                    enabled: _androidDashboard,
+                    child: ip,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
-              if (failed)
-                SizedBox(
-                  height: _chipHeight(large),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      appLocalizations.tapIconToRetry,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                  ),
-                )
-              else
-                _IpChips(quality: quality, loading: loading, large: large),
+              OutboundInfoReveal(
+                identity: (
+                  quality?.ip,
+                  quality?.type,
+                  quality?.level,
+                  quality == null && loading,
+                  failed,
+                ),
+                enabled: _androidDashboard,
+                child: failed
+                    ? SizedBox(
+                        height: _chipHeight(large),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            appLocalizations.tapIconToRetry,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DashboardText.label(context),
+                          ),
+                        ),
+                      )
+                    : _IpChips(
+                        quality: quality,
+                        loading: loading,
+                        large: large,
+                      ),
+              ),
             ],
           ),
         ),
@@ -463,14 +486,14 @@ class _IpChips extends StatelessWidget {
 
 const _spinPeriod = Duration(milliseconds: 1500);
 
-/// The exit's country on a clover that checks the exit again when tapped and
-/// turns while it is being checked.
+/// Checks the exit again when tapped.
 class _CountryBadge extends StatefulWidget {
   const _CountryBadge({
     required this.countryCode,
     required this.size,
     required this.active,
     required this.checking,
+    required this.loading,
     required this.onRefresh,
   });
 
@@ -478,6 +501,7 @@ class _CountryBadge extends StatefulWidget {
   final double size;
   final bool active;
   final bool checking;
+  final bool loading;
   final VoidCallback onRefresh;
 
   @override
@@ -514,12 +538,12 @@ class _CountryBadgeState extends State<_CountryBadge>
   }
 
   void _spin() {
-    if (context.disableAnimations) {
+    if (_androidDashboard || context.disableAnimations) {
+      _turns.stop();
       _turns.value = 0;
     } else if (widget.checking) {
       _turns.repeat();
     } else {
-      // A clover looks the same every quarter turn, so it stops on the next.
       final rest = (_turns.value * 4).ceil() / 4;
       _turns.animateTo(rest, duration: _spinPeriod * (rest - _turns.value));
     }
@@ -553,14 +577,30 @@ class _CountryBadgeState extends State<_CountryBadge>
             enabled: enabled,
             child: AnimatedBuilder(
               animation: _turns,
-              builder: (_, child) => ShapeBadge(
-                shape: MaterialShapes.clover4Leaf,
-                color: color,
-                size: size,
-                rotation: _turns.value * 2 * math.pi,
-                ring: _focused ? focusRingSide(colorScheme) : null,
-                child: child,
-              ),
+              builder: (_, child) {
+                final fallback = ShapeBadge(
+                  shape: MaterialShapes.clover4Leaf,
+                  color: color,
+                  size: size,
+                  rotation: _turns.value * 2 * math.pi,
+                  ring: _focused ? focusRingSide(colorScheme) : null,
+                  child: child,
+                );
+                if (!_androidDashboard) return fallback;
+                final placeholder = LocalCountryFlagPlaceholder(size: size);
+                if (code == null || code.trim().isEmpty) {
+                  return widget.loading || widget.checking
+                      ? placeholder
+                      : fallback;
+                }
+                return LocalCountryFlag(
+                  countryCode: code,
+                  size: size,
+                  refreshing: widget.checking,
+                  fallback: fallback,
+                  placeholder: placeholder,
+                );
+              },
               child: code == null || code.isEmpty
                   ? GlyphIcon(
                       AppGlyphs.proxies,
@@ -616,11 +656,15 @@ class _Cells extends StatelessWidget {
         Flexible(
           child: _Cell(
             label: appLocalizations.ipOrganization,
-            value: organization != null
-                ? _CellText(organization)
-                : loading
-                ? SkeletonText(width: 96, style: _cellStyle(context))
-                : const _Placeholder(),
+            value: OutboundInfoReveal(
+              identity: (organization, loading),
+              enabled: _androidDashboard,
+              child: organization != null
+                  ? _CellText(organization)
+                  : loading
+                  ? SkeletonText(width: 96, style: _cellStyle(context))
+                  : const _Placeholder(),
+            ),
           ),
         ),
       ],

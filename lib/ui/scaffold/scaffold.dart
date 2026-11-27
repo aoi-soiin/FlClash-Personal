@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/scroll_chrome.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
@@ -880,9 +881,34 @@ class ScaffoldState extends State<Scaffold>
     final keywords = widget.keywords;
     final header = widget.header;
     final docked = form.dockedSearch;
+    final originalBar = _buildAppBar(backAction, form);
+    final chrome = ScrollChromeScope.maybeOf(context);
+    final hideOnScroll =
+        chrome != null &&
+        !ScaffoldSurface.of(context).isCompact &&
+        ViewScope.isMobileOf(context) &&
+        ModalRoute.of(context)?.impliesAppBarDismissal != true;
+    final bar = hideOnScroll
+        ? PreferredSize(
+            preferredSize: originalBar.preferredSize,
+            child: ScrollChromeTransition(
+              controller: chrome,
+              offset: const Offset(0, -1),
+              forceVisible:
+                  _sorting || _isSearch || widget.confirmationAction != null,
+              child: originalBar,
+            ),
+          )
+        : originalBar;
+    final body = SortModeScope(sorting: _sorting, child: widget.body);
     return PrismScaffold(
-      bar: _buildAppBar(backAction, form),
-      body: SortModeScope(sorting: _sorting, child: widget.body),
+      bar: bar,
+      body: hideOnScroll
+          ? NotificationListener<ScrollNotification>(
+              onNotification: chrome.handleScroll,
+              child: body,
+            )
+          : body,
       headerListenable: keywords,
       headerBuilder: header != null
           ? (_) => header

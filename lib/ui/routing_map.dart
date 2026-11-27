@@ -1,0 +1,145 @@
+import 'package:flutter/widgets.dart';
+import 'dart:math' as math;
+
+import 'package:prism_ui/prism_ui.dart';
+
+class RouteMapPoint {
+  const RouteMapPoint(this.longitude, this.latitude);
+  final double longitude;
+  final double latitude;
+}
+
+class RoutingMap extends StatelessWidget {
+  const RoutingMap({
+    super.key,
+    required this.land,
+    required this.stops,
+    this.height = 134,
+  });
+
+  final List<List<Offset>> land;
+  final List<RouteMapPoint?> stops;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _MapPainter(land, stops, Theme.of(context).colorScheme),
+      ),
+    ),
+  );
+}
+
+class _MapPainter extends CustomPainter {
+  _MapPainter(this.land, this.stops, this.colors);
+  final List<List<Offset>> land;
+  final List<RouteMapPoint?> stops;
+  final ColorScheme colors;
+
+  Offset _project(double longitude, double latitude, Size size) => Offset(
+    (longitude % 360) / 360 * size.width,
+    (80 - latitude) / 140 * size.height,
+  );
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final landPaint = Paint()..color = colors.onSurface.withValues(alpha: 0.12);
+    for (final polygon in land) {
+      if (polygon.isEmpty) continue;
+      final path = Path();
+      var previous = polygon.first.dx % 360;
+      for (var i = 0; i < polygon.length; i++) {
+        var longitude = polygon[i].dx % 360;
+        while (longitude - previous > 180) {
+          longitude -= 360;
+        }
+        while (longitude - previous < -180) {
+          longitude += 360;
+        }
+        previous = longitude;
+        final x = longitude / 360 * size.width;
+        final y = (80 - polygon[i].dy) / 140 * size.height;
+        if (i == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      path.close();
+      for (final shift in [-size.width, 0.0, size.width]) {
+        canvas.save();
+        canvas.translate(shift, 0);
+        canvas.drawPath(path, landPaint);
+        canvas.restore();
+      }
+    }
+    final grid = Paint()
+      ..color = colors.onSurface.withValues(alpha: 0.035)
+      ..strokeWidth = 0.5;
+    for (var i = 1; i < 6; i++) {
+      canvas.drawLine(
+        Offset(size.width * i / 6, 0),
+        Offset(size.width * i / 6, size.height),
+        grid,
+      );
+    }
+    final positions = [
+      for (final stop in stops)
+        stop == null ? null : _project(stop.longitude, stop.latitude, size),
+    ];
+    for (var i = 1; i < positions.length; i++) {
+      final from = positions[i - 1];
+      final to = positions[i];
+      if (from == null || to == null) continue;
+      final lift = math.max(14.0, (to.dx - from.dx).abs() * 0.34);
+      final path = Path()
+        ..moveTo(from.dx, from.dy)
+        ..cubicTo(
+          from.dx + (to.dx - from.dx) * 0.25,
+          from.dy - lift,
+          to.dx - (to.dx - from.dx) * 0.25,
+          to.dy - lift,
+          to.dx,
+          to.dy,
+        );
+      final color = i == 1 ? const Color(0xff34d399) : const Color(0xff38bdf8);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color.withValues(alpha: 0.10)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6,
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color.withValues(alpha: 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+    }
+    for (var i = 0; i < positions.length; i++) {
+      if (positions[i] == null) continue;
+      final color = i == 0 ? const Color(0xff34d399) : const Color(0xff38bdf8);
+      canvas.drawCircle(
+        positions[i]!,
+        7,
+        Paint()..color = color.withValues(alpha: 0.12),
+      );
+      canvas.drawCircle(positions[i]!, 3, Paint()..color = color);
+      canvas.drawCircle(positions[i]!, 1.2, Paint()..color = colors.surface);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_MapPainter oldDelegate) =>
+      oldDelegate.land != land ||
+      oldDelegate.stops != stops ||
+      oldDelegate.colors != colors;
+}

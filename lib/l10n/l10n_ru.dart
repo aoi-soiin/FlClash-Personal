@@ -4285,4 +4285,65 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Условия по одному полю объединяются через «или», по разным полям — через «и».';
+
+  @override
+  String get routeBoard => 'Маршрут';
+
+  @override
+  String get routeNoConnection => 'Нет активных соединений';
+
+  @override
+  String get routeUnavailable => 'Данные соединения недоступны';
+
+  @override
+  String get routeEstimateNotice =>
+      'Показан только логический маршрут. Положение стран приблизительное, положение узлов определяется по названиям. Это не traceroute. Отсутствующие данные не подставляются.';
+
+  @override
+  String get routeLocalExit => 'Локальный внешний IP';
+
+  @override
+  String get routeSourceAddress => 'Адрес источника';
+
+  @override
+  String get routeRegion => 'Страна / регион';
+
+  @override
+  String get routeCarrier => 'Сеть / ASN';
+
+  @override
+  String get routeNode => 'Узел прокси';
+
+  @override
+  String get routeChain => 'Полная цепочка';
+
+  @override
+  String get routeNodeEstimate => 'Регион узла (оценка)';
+
+  @override
+  String get routeDomain => 'Домен';
+
+  @override
+  String get routeDestinationAddress => 'IP назначения';
+
+  @override
+  String get routeProtocol => 'Протокол';
+
+  @override
+  String get routeProcess => 'Процесс / приложение';
+
+  @override
+  String get routeRule => 'Правило';
+
+  @override
+  String get routeEstablished => 'Время подключения';
+
+  @override
+  String get routeDevice => 'Устройство';
+
+  @override
+  String get hideRouteInfo => 'Скрыть сведения о маршруте';
+
+  @override
+  String get showRouteInfo => 'Показать сведения о маршруте';
 }

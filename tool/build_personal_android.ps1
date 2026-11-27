@@ -1,0 +1,32 @@
+param(
+    [int]$BuildNumber = 0,
+    [string]$ReleaseTag = '',
+    [switch]$SkipPubGet
+)
+
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$spec = Get-Content (Join-Path $projectRoot 'pubspec.yaml') -Raw
+if ($spec.Contains('build_assets: false') -or ([regex]::Matches($spec, 'build_assets: true')).Count -ne 2) {
+    throw 'Enable both production asset hooks before building.'
+}
+$versionMatch = [regex]::Match($spec, '(?m)^version:\s+(\d+\.\d+\.\d+)\+(\d+)')
+if (-not $versionMatch.Success) { throw 'pubspec.yaml must declare a version and build number.' }
+$baseVersion = $versionMatch.Groups[1].Value
+if ($BuildNumber -eq 0) { $BuildNumber = [int]$versionMatch.Groups[2].Value }
+if ($BuildNumber -le 0) { throw 'BuildNumber must be positive.' }
+if (-not $ReleaseTag) { $ReleaseTag = "v$baseVersion-personal.1" }
+if ($ReleaseTag -notmatch ('^v' + [regex]::Escape($baseVersion) + '-personal\.\d+$')) {
+    throw 'ReleaseTag must match the version in pubspec.yaml and use a personal revision.'
+}
+Push-Location $projectRoot
+try {
+    if (-not $SkipPubGet) {
+        flutter pub get
+        if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed.' }
+    }
+    flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=$BuildNumber --dart-define=APP_ENV=stable --dart-define=DISABLE_APP_UPDATES=false --dart-define=UPDATE_REPOSITORY=boie57/FlClash-Personal --dart-define=RELEASE_TAG=$ReleaseTag --android-project-arg=flagTest=true --android-project-arg=kotlin.incremental=false --no-pub
+    if ($LASTEXITCODE -ne 0) { throw 'Android APK build failed.' }
+} finally {
+    Pop-Location
+}

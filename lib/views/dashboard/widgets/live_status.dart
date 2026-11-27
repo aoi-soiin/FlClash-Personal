@@ -57,7 +57,9 @@ List<LiveStatus> watchLiveStatuses(
   required bool separateCore,
 }) {
   final core = ref.watch(heldCoreStatusProvider);
-  final download = ref.watch(updateDownloadStateProvider);
+  final download = appUpdatesEnabled
+      ? ref.watch(updateDownloadStateProvider)
+      : null;
   final awaitingConsent = ref.watch(mitmModulesToAgreeProvider);
   return [
     if (core == CoreStatus.disconnected ||
@@ -90,11 +92,13 @@ void showLiveStatusPreview(BuildContext context) {
         statuses: const [
           CoreLiveStatus(CoreStatus.disconnected, preview: 'stopped'),
           CoreLiveStatus(CoreStatus.connecting, preview: 'starting'),
-          UpdateStatus(UpdateReady(tag, ''), preview: 'ready'),
-          UpdateStatus(
-            UpdateDownloading(tag, received: 18 * mb, total: 43 * mb),
-            preview: 'downloading',
-          ),
+          if (appUpdatesEnabled)
+            UpdateStatus(UpdateReady(tag, ''), preview: 'ready'),
+          if (appUpdatesEnabled)
+            UpdateStatus(
+              UpdateDownloading(tag, received: 18 * mb, total: 43 * mb),
+              preview: 'downloading',
+            ),
           MitmConsentStatus(['Ads', 'Scripts'], preview: 'consent'),
           CoreLiveStatus(CoreStatus.connected, preview: 'running'),
         ],

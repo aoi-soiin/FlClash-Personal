@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/scroll_chrome.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
@@ -52,91 +53,120 @@ class HomePage extends ConsumerWidget {
   }
 }
 
-class _HomeShell extends ConsumerWidget {
+class _HomeShell extends ConsumerStatefulWidget {
   const _HomeShell({required this.child});
 
   final Widget child;
 
+  @override
+  ConsumerState<_HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<_HomeShell> {
+  final _chrome = ScrollChromeController();
+
+  @override
+  void dispose() {
+    _chrome.dispose();
+    super.dispose();
+  }
+
   void _handleToPage(PageLabel pageLabel, WidgetRef ref) {
+    _chrome.show();
     ref.read(currentPageLabelProvider.notifier).toPage(pageLabel);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    ref.listen(currentPageLabelProvider, (_, _) => _chrome.show());
     final state = ref.watch(navigationStateProvider);
     final isMobile = state.viewMode == ViewMode.mobile;
     final navigationItems = state.navigationItems;
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );
-    return Surface(
-      color: SurfaceLevel.page.colorOf(context.colorScheme),
-      child: Column(
-        children: [
-          Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: FocusTraversalGroup(
-                    policy: PageTraversalPolicy(),
-                    child: BottomInsetScope(
-                      inset: isMobile && floating
-                          ? NavigationDock.insetOf(context)
-                          : 0,
-                      child: _BodyPadding(isMobile: isMobile, child: child),
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  start: 0,
-                  end: 0,
-                  bottom: 0,
-                  child: AnimatedVisibility.bottomNavigation(
-                    visible: isMobile && floating,
-                    child: BarItemPresence.held(
-                      child: _NavigationPadding(
-                        child: NavigationDock(
-                          destinations: [
-                            for (final item in navigationItems)
-                              NavigationDockDestination(
-                                glyph: item.glyph,
-                                label: item.label.label,
-                              ),
-                          ],
-                          selectedIndex: state.currentIndex,
-                          onSelected: (index) {
-                            _handleToPage(navigationItems[index].label, ref);
-                          },
+    return ScrollChromeScope(
+      controller: _chrome,
+      child: Surface(
+        color: SurfaceLevel.page.colorOf(context.colorScheme),
+        child: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: FocusTraversalGroup(
+                      policy: PageTraversalPolicy(),
+                      child: BottomInsetScope(
+                        inset: isMobile && floating
+                            ? NavigationDock.insetOf(context)
+                            : 0,
+                        child: _BodyPadding(
+                          isMobile: isMobile,
+                          child: widget.child,
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          AnimatedVisibility.bottomNavigation(
-            visible: isMobile && !floating,
-            child: _NavigationPadding(
-              child: NavigationBar(
-                destinations: [
-                  for (final (index, item) in navigationItems.indexed)
-                    NavigationDestination(
-                      icon: AnimatedGlyph(
-                        glyph: item.glyph,
-                        filled: index == state.currentIndex,
+                  PositionedDirectional(
+                    start: 0,
+                    end: 0,
+                    bottom: 0,
+                    child: AnimatedVisibility.bottomNavigation(
+                      visible: isMobile && floating,
+                      child: ScrollChromeTransition(
+                        controller: _chrome,
+                        offset: const Offset(0, .65),
+                        shrink: true,
+                        child: _NavigationPadding(
+                          child: NavigationDock(
+                            destinations: [
+                              for (final item in navigationItems)
+                                NavigationDockDestination(
+                                  glyph: item.glyph,
+                                  label: item.label.label,
+                                ),
+                            ],
+                            selectedIndex: state.currentIndex,
+                            onSelected: (index) {
+                              _handleToPage(navigationItems[index].label, ref);
+                            },
+                          ),
+                        ),
                       ),
-                      label: item.label.label,
                     ),
+                  ),
                 ],
-                selectedIndex: state.currentIndex,
-                onDestinationSelected: (index) {
-                  _handleToPage(navigationItems[index].label, ref);
-                },
               ),
             ),
-          ),
-        ],
+            AnimatedVisibility.bottomNavigation(
+              visible: isMobile && !floating,
+              child: ScrollChromeTransition(
+                controller: _chrome,
+                offset: const Offset(0, .65),
+                shrink: true,
+                child: _NavigationPadding(
+                  child: NavigationBar(
+                    destinations: [
+                      for (final (index, item) in navigationItems.indexed)
+                        NavigationDestination(
+                          icon: AnimatedGlyph(
+                            glyph: item.glyph,
+                            filled: index == state.currentIndex,
+                          ),
+                          label: item.label.label,
+                        ),
+                    ],
+                    selectedIndex: state.currentIndex,
+                    onDestinationSelected: (index) {
+                      _handleToPage(navigationItems[index].label, ref);
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -221,7 +251,19 @@ class _NavigationPage extends StatelessWidget {
             enabled: isActive,
             child: ExcludeFocus(
               excluding: !isActive,
-              child: KeyboardInsetHold(child: child!),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (isMobile &&
+                      isActive &&
+                      defaultTargetPlatform == TargetPlatform.android) {
+                    ScrollChromeScope.maybeOf(
+                      context,
+                    )?.handleScroll(notification);
+                  }
+                  return false;
+                },
+                child: KeyboardInsetHold(child: child!),
+              ),
             ),
           ),
         );

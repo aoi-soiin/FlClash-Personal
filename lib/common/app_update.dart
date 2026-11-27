@@ -14,6 +14,8 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:path/path.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+const appUpdatesEnabled = !bool.fromEnvironment('DISABLE_APP_UPDATES');
+
 sealed class UpdateDownload {
   const UpdateDownload(this.tag);
 
@@ -91,13 +93,17 @@ String installedVersionName(
 ).replaceFirst(RegExp('^v'), '');
 
 Future<bool> openReleasePage(String tag) {
+  if (!appUpdatesEnabled) return Future.value(false);
   return launchReleasePage(
-    Uri.https('github.com', '/$repository/releases/tag/$tag'),
+    Uri.https('github.com', '/$updateRepository/releases/tag/$tag'),
   );
 }
 
 Uri releaseAssetUri(String tag, String name) {
-  return Uri.https('github.com', '/$repository/releases/download/$tag/$name');
+  return Uri.https(
+    'github.com',
+    '/$updateRepository/releases/download/$tag/$name',
+  );
 }
 
 Future<String> fileSha256(String path) {

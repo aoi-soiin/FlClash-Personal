@@ -1421,5 +1421,25 @@
       }
     }
   },
-  "httpConditionTip": "Conditions on one field match any of them, on different fields all."
+  "httpConditionTip": "Conditions on one field match any of them, on different fields all.",
+  "routeBoard": "Routing",
+  "routeNoConnection": "No active connection",
+  "routeUnavailable": "Connection information unavailable",
+  "routeEstimateNotice": "Logical route only. Country locations are approximate; node locations are inferred from names. This is not traceroute. Missing locations remain unknown.",
+  "routeLocalExit": "Local exit IP",
+  "routeSourceAddress": "Source address",
+  "routeRegion": "Country / region",
+  "routeCarrier": "Network / ASN",
+  "routeNode": "Proxy node",
+  "routeChain": "Full chain",
+  "routeNodeEstimate": "Node region (estimated)",
+  "routeDomain": "Domain",
+  "routeDestinationAddress": "Destination IP",
+  "routeProtocol": "Protocol",
+  "routeProcess": "Process / application",
+  "routeRule": "Matched rule",
+  "routeEstablished": "Established",
+  "routeDevice": "Device",
+  "hideRouteInfo": "Hide routing information",
+  "showRouteInfo": "Show routing information"
 }

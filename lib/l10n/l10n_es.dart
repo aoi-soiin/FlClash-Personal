@@ -4335,4 +4335,65 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Las condiciones de un mismo campo se cumplen con una de ellas; las de campos distintos, todas.';
+
+  @override
+  String get routeBoard => 'Enrutamiento';
+
+  @override
+  String get routeNoConnection => 'Sin conexión activa';
+
+  @override
+  String get routeUnavailable => 'Información de conexión no disponible';
+
+  @override
+  String get routeEstimateNotice =>
+      'Solo se muestra la ruta lógica. Las ubicaciones de países son aproximadas y las de nodos se deducen de sus nombres. No es traceroute. Las ubicaciones ausentes quedan desconocidas.';
+
+  @override
+  String get routeLocalExit => 'IP de salida local';
+
+  @override
+  String get routeSourceAddress => 'Dirección de origen';
+
+  @override
+  String get routeRegion => 'País / región';
+
+  @override
+  String get routeCarrier => 'Red / ASN';
+
+  @override
+  String get routeNode => 'Nodo proxy';
+
+  @override
+  String get routeChain => 'Cadena completa';
+
+  @override
+  String get routeNodeEstimate => 'Región del nodo (estimada)';
+
+  @override
+  String get routeDomain => 'Dominio';
+
+  @override
+  String get routeDestinationAddress => 'IP de destino';
+
+  @override
+  String get routeProtocol => 'Protocolo';
+
+  @override
+  String get routeProcess => 'Proceso / aplicación';
+
+  @override
+  String get routeRule => 'Regla aplicada';
+
+  @override
+  String get routeEstablished => 'Establecida';
+
+  @override
+  String get routeDevice => 'Equipo';
+
+  @override
+  String get hideRouteInfo => 'Ocultar información de enrutamiento';
+
+  @override
+  String get showRouteInfo => 'Mostrar información de enrutamiento';
 }

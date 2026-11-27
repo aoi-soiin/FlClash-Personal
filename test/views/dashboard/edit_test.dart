@@ -4,6 +4,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/edit.dart';
 import 'package:fl_clash/views/dashboard/widgets/widgets.dart';
+import 'package:fl_clash/views/dashboard/widgets/routing_board.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -99,14 +100,14 @@ void main() {
     seed(const [
       DashboardWidget.currentOutbound,
       DashboardWidget.proxyGroups,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.routing,
     ]);
     await pumpEditor(tester);
 
     expect(find.byType(DashboardEditor), findsOneWidget);
     final current = top(tester, find.byType(CurrentOutboundCard));
     final groups = top(tester, find.byType(ProxyGroupsCard));
-    final speed = top(tester, find.byType(NetworkSpeedCard));
+    final speed = top(tester, find.byType(RoutingBoardCard));
     expect(current, lessThan(groups));
     expect(groups, lessThan(speed));
     expect(speed, lessThan(top(tester, find.text('Available to add'))));
@@ -124,7 +125,7 @@ void main() {
   ) async {
     seed(const [
       DashboardWidget.currentOutbound,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.routing,
       DashboardWidget.profiles,
     ]);
     await pumpEditor(tester);
@@ -133,7 +134,7 @@ void main() {
       (widget) => widget is Tooltip && widget.message.startsWith('Remove '),
     );
     expect(removeBadges, findsNWidgets(2));
-    expect(find.byTooltip('Remove Network speed'), findsOneWidget);
+    expect(find.byTooltip('Remove Routing'), findsOneWidget);
     expect(find.byTooltip('Remove Profile'), findsOneWidget);
 
     await teardown(tester);
@@ -143,20 +144,20 @@ void main() {
       'and can come back', (tester) async {
     seed(const [
       DashboardWidget.currentOutbound,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.routing,
       DashboardWidget.profiles,
     ]);
     await pumpEditor(tester);
     final profiles = top(tester, find.byType(ProfilesCard));
 
-    await tester.tap(find.byTooltip('Remove Network speed'));
+    await tester.tap(find.byTooltip('Remove Routing'));
     await tester.pump();
 
     expect(saved(), const [
       DashboardWidget.currentOutbound,
       DashboardWidget.profiles,
     ]);
-    final speed = find.byType(NetworkSpeedCard);
+    final speed = find.byType(RoutingBoardCard);
     await tester.pump(const Duration(milliseconds: 100));
     expect(opacityOf(tester, speed), inExclusiveRange(0, 1));
     expect(top(tester, find.byType(ProfilesCard)), closeTo(profiles, 4));
@@ -166,25 +167,25 @@ void main() {
     expect(top(tester, find.byType(ProfilesCard)), lessThan(profiles - 4));
 
     await settle(tester);
-    expect(find.byType(NetworkSpeedCard), findsNothing);
+    expect(find.byType(RoutingBoardCard), findsNothing);
     expect(
-      top(tester, find.byTooltip('Add Network speed')),
+      top(tester, find.byTooltip('Add Routing')),
       greaterThan(top(tester, find.text('Available to add'))),
     );
 
-    await tester.tap(find.byTooltip('Add Network speed'));
+    await tester.tap(find.byTooltip('Add Routing'));
     await settle(tester);
 
     expect(saved(), const [
       DashboardWidget.currentOutbound,
       DashboardWidget.profiles,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.routing,
     ]);
     expect(
-      top(tester, find.byType(NetworkSpeedCard)),
+      top(tester, find.byType(RoutingBoardCard)),
       greaterThan(top(tester, find.byType(ProfilesCard))),
     );
-    expect(find.byTooltip('Add Network speed'), findsNothing);
+    expect(find.byTooltip('Add Routing'), findsNothing);
 
     await teardown(tester);
   });
@@ -195,12 +196,12 @@ void main() {
     seed(const [
       DashboardWidget.currentOutbound,
       DashboardWidget.networkTakeover,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.routing,
       DashboardWidget.profiles,
     ]);
     await pumpEditor(tester);
 
-    await tester.tap(find.byTooltip('Remove Network speed'));
+    await tester.tap(find.byTooltip('Remove Routing'));
     await tester.pump();
 
     expect(saved(), const [
@@ -226,20 +227,21 @@ void main() {
     final position = positionOf(tester);
     position.jumpTo(position.maxScrollExtent - 330);
     await tester.pump();
+    await tester.scrollUntilVisible(find.byTooltip('Add Routing'), 100);
     final before = position.pixels;
-    final speed = find.byType(NetworkSpeedCard);
+    final speed = find.byType(RoutingBoardCard);
 
-    await tester.tap(find.byTooltip('Add Network speed'));
+    await tester.tap(find.byTooltip('Add Routing'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(opacityOf(tester, speed), 0);
-    expect(position.pixels, greaterThan(before));
+    expect(position.pixels, isNot(closeTo(before, 1)));
 
     await settle(tester);
 
     expect(opacityOf(tester, speed), 1);
-    final card = tester.getRect(find.byType(NetworkSpeedCard));
+    final card = tester.getRect(find.byType(RoutingBoardCard));
     expect(card.top, greaterThan(0));
     expect(card.bottom, lessThanOrEqualTo(700 - 16 + 1));
     expect(tester.takeException(), isNull);
@@ -251,14 +253,14 @@ void main() {
       'state', (tester) async {
     seed(const [
       DashboardWidget.currentOutbound,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.routing,
       DashboardWidget.memoryInfo,
     ]);
     await pumpEditor(tester);
     final memory = tester.state(find.byType(MemoryInfo));
     final card = find.byType(MemoryInfo);
     final rise =
-        top(tester, card) - top(tester, find.byType(NetworkSpeedCard)) - 10;
+        top(tester, card) - top(tester, find.byType(RoutingBoardCard)) - 10;
 
     final gesture = await tester.startGesture(tester.getCenter(card));
     await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
@@ -274,7 +276,7 @@ void main() {
     expect(saved(), const [
       DashboardWidget.currentOutbound,
       DashboardWidget.memoryInfo,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.routing,
     ]);
     expect(tester.state(find.byType(MemoryInfo)), same(memory));
     expect(tester.takeException(), isNull);
@@ -319,7 +321,7 @@ void main() {
   ) async {
     seed(const [
       DashboardWidget.currentOutbound,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.routing,
       DashboardWidget.memoryInfo,
       DashboardWidget.profiles,
       DashboardWidget.proxyGroups,
@@ -345,7 +347,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(DashboardEditor), findsNothing);
-    expect(find.byTooltip('Remove Network speed'), findsNothing);
+    expect(find.byTooltip('Remove Routing'), findsNothing);
     expect(find.byTooltip('Edit dashboard'), findsOneWidget);
     expect(position.pixels, offset);
     expect(

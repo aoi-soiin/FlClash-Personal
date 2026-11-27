@@ -1,7 +1,7 @@
 name: fl_clash
 description: A multi-platform proxy client based on ClashMeta, simple and easy to use, open-source and ad-free.
 publish_to: 'none'
-version: 0.9.5+2026110401
+version: 0.9.5+2026112701
 environment:
   sdk: '>=3.10.0 <4.0.0'
   flutter: '>=3.50.0'
@@ -41,6 +41,7 @@ dependencies:
   flutter_riverpod: ^3.4.3
   riverpod_annotation: ^4.0.7
   riverpod: ^3.4.3
+  vector_graphics: ^1.2.3
   flutter_svg: ^2.3.0
   path_parsing: ^1.1.0
   flutter_cache_manager: ^3.4.5
@@ -57,6 +58,7 @@ dependencies:
   setup:
     path: plugins/setup
 dev_dependencies:
+  vector_graphics_compiler: ^1.2.3
   flutter_test:
     sdk: flutter
   analyzer: ^13.3.0
@@ -76,6 +78,8 @@ dev_dependencies:
 flutter:
   generate: true
   assets:
+    - assets/data/routing/
+    - assets/images/flags/
     - assets/data/
     - assets/fonts/
     - assets/images/

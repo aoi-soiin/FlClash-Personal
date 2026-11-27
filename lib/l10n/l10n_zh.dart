@@ -4036,4 +4036,65 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同一字段的条件满足其一即可，不同字段的都要满足。';
+
+  @override
+  String get routeBoard => '路由';
+
+  @override
+  String get routeNoConnection => '暂无活跃连接';
+
+  @override
+  String get routeUnavailable => '连接信息暂不可用';
+
+  @override
+  String get routeEstimateNotice =>
+      '仅展示逻辑路由。地图按国家/地区估算位置，节点位置由名称推测，并非物理线路追踪；缺失位置显示未知。';
+
+  @override
+  String get routeLocalExit => '本机出口 IP';
+
+  @override
+  String get routeSourceAddress => '连接源地址';
+
+  @override
+  String get routeRegion => '国家 / 地区';
+
+  @override
+  String get routeCarrier => '网络 / ASN';
+
+  @override
+  String get routeNode => '代理节点';
+
+  @override
+  String get routeChain => '完整代理链路';
+
+  @override
+  String get routeNodeEstimate => '节点地区（名称推测）';
+
+  @override
+  String get routeDomain => '目标域名';
+
+  @override
+  String get routeDestinationAddress => '目标 IP';
+
+  @override
+  String get routeProtocol => '网络协议';
+
+  @override
+  String get routeProcess => '进程 / 应用';
+
+  @override
+  String get routeRule => '匹配规则';
+
+  @override
+  String get routeEstablished => '建立时间';
+
+  @override
+  String get routeDevice => '本机';
+
+  @override
+  String get hideRouteInfo => '隐藏路由信息';
+
+  @override
+  String get showRouteInfo => '显示路由信息';
 }
