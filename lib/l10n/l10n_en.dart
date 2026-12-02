@@ -406,6 +406,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get upstreamProject => 'Upstream project';
+
+  @override
   String get project => 'Project';
 
   @override
@@ -1542,6 +1545,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cannotSave => 'Can\'t save';
+
+  @override
+  String get capsuleCollapsePosition => 'Capsule collapse position';
+
+  @override
+  String get capsuleLeft => 'Left';
+
+  @override
+  String get capsuleRight => 'Right';
+
+  @override
+  String get capsuleNavigation => 'Capsule';
 
   @override
   String get navigationBarStyle => 'Bottom bar';
@@ -4288,6 +4303,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Conditions on one field match any of them, on different fields all.';
+
+  @override
+  String get routeMapGlobe => 'Show globe';
+
+  @override
+  String get routeMapFlat => 'Show flat map';
+
+  @override
+  String get expandBottomNavigation => 'Expand bottom navigation';
 
   @override
   String get routeBoard => 'Routing';

@@ -42,6 +42,8 @@ _AppSettingProps _$AppSettingPropsFromJson(
       ) ??
       TabAnimation.fade,
   floatingNavigationBar: json['floatingNavigationBar'] as bool? ?? true,
+  capsuleNavigationBar: json['capsuleNavigationBar'] as bool? ?? false,
+  capsuleNavigationOnRight: json['capsuleNavigationOnRight'] as bool? ?? true,
   autoCheckUpdate: json['autoCheckUpdate'] as bool? ?? true,
   updateChannel:
       $enumDecodeNullable(_$UpdateChannelEnumMap, json['updateChannel']) ??
@@ -114,6 +116,8 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'delayTestTimeout': instance.delayTestTimeout,
       'tabAnimation': _$TabAnimationEnumMap[instance.tabAnimation]!,
       'floatingNavigationBar': instance.floatingNavigationBar,
+      'capsuleNavigationBar': instance.capsuleNavigationBar,
+      'capsuleNavigationOnRight': instance.capsuleNavigationOnRight,
       'autoCheckUpdate': instance.autoCheckUpdate,
       'updateChannel': _$UpdateChannelEnumMap[instance.updateChannel]!,
       'sidebarExpanded': instance.sidebarExpanded,

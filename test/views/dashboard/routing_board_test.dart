@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/routing_map.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 import 'dart:convert';
@@ -10,6 +11,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/widgets/routing_board.dart';
+import 'package:fl_clash/views/dashboard/widgets/routing_card_body.dart';
 import 'package:fl_clash/views/dashboard/widgets/routing_detail.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -246,6 +248,42 @@ void main() {
       expect(find.text('192.0.2.10'), findsOneWidget);
       expect(find.text('🇯🇵 Tokyo 01'), findsOneWidget);
       expect(find.text('example.test'), findsOneWidget);
+      expect(tester.widget<RoutingMap>(find.byType(RoutingMap)).globe, isFalse);
+      final map = find.byType(RoutingMap);
+      final flatHeight = tester.getSize(map).height;
+      final routeCard = find.byType(RoutingCardBody);
+      final flatCardHeight = tester.getSize(routeCard).height;
+      await tester.tap(find.byTooltip('Show globe'));
+      await tester.pump();
+      expect(tester.widget<RoutingMap>(find.byType(RoutingMap)).globe, isTrue);
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(tester.getSize(map).height, greaterThan(flatHeight));
+      expect(tester.getSize(map).height, lessThan(206));
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(tester.getSize(map).height, 206);
+      expect(tester.getSize(routeCard).height, greaterThan(flatCardHeight));
+      expect(find.byType(RoutingDetailView), findsNothing);
+      await tester.tap(find.text('example.test'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      final shownDetailMap = tester.widget<RoutingMap>(
+        find.descendant(
+          of: find.byType(RoutingDetailView),
+          matching: find.byType(RoutingMap),
+        ),
+      );
+      expect(shownDetailMap.globe, isTrue);
+      expect(shownDetailMap.interactiveGlobe, isTrue);
+      expect(shownDetailMap.height, 228);
+      Navigator.of(tester.element(find.byType(RoutingDetailView))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.tap(find.byTooltip('Show flat map'));
+      await tester.pump();
+      expect(tester.widget<RoutingMap>(find.byType(RoutingMap)).globe, isFalse);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.getSize(map).height, flatHeight);
+      expect(tester.getSize(routeCard).height, flatCardHeight);
       await tester.tap(find.byTooltip('Hide routing information'));
       await tester.pump();
       expect(container.read(appSettingProvider).hideRouteInfo, isTrue);

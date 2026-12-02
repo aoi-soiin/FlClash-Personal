@@ -238,6 +238,8 @@ class MiniScreen extends StatelessWidget {
     required this.colorScheme,
     required this.floatingBar,
     this.liquidGlass = false,
+    this.compactBar = false,
+    this.compactBarOnRight = true,
     this.selected = 0,
     this.previous,
     this.progress = 1,
@@ -249,6 +251,8 @@ class MiniScreen extends StatelessWidget {
 
   final ColorScheme colorScheme;
   final bool floatingBar;
+  final bool compactBar;
+  final bool compactBarOnRight;
 
   /// Draws a floating bar as glass; a docked one stays a fill, as the app's
   /// does.
@@ -268,6 +272,8 @@ class MiniScreen extends StatelessWidget {
           colorScheme: colorScheme,
           floatingBar: floatingBar,
           liquidGlass: liquidGlass,
+          compactBar: compactBar,
+          compactBarOnRight: compactBarOnRight,
           selected: selected,
           previous: previous,
           progress: progress,
@@ -374,6 +380,8 @@ class _MiniScreenPainter extends CustomPainter {
     required this.colorScheme,
     required this.floatingBar,
     required this.liquidGlass,
+    required this.compactBar,
+    required this.compactBarOnRight,
     required this.selected,
     required this.previous,
     required this.progress,
@@ -382,6 +390,8 @@ class _MiniScreenPainter extends CustomPainter {
 
   final ColorScheme colorScheme;
   final bool floatingBar;
+  final bool compactBar;
+  final bool compactBarOnRight;
   final bool liquidGlass;
   final int selected;
   final int? previous;
@@ -427,6 +437,30 @@ class _MiniScreenPainter extends CustomPainter {
       blurRadius: unit,
       offset: Offset(0, unit * 0.3),
     );
+    if (compactBar) {
+      final radius = geometry.bar.height / 2;
+      final center = Offset(
+        compactBarOnRight
+            ? geometry.bar.right - radius
+            : geometry.bar.left + radius,
+        geometry.bar.center.dy,
+      );
+      _fill(
+        canvas,
+        Rect.fromCircle(center: center, radius: radius),
+        _glass
+            ? Color.alphaBlend(dock.withValues(alpha: .6), colorScheme.surface)
+            : dock,
+        AppShape.circle,
+        shadows: [shadow],
+      );
+      canvas.drawCircle(
+        center,
+        radius * .36,
+        Paint()..color = colorScheme.primary,
+      );
+      return;
+    }
     if (_glass) {
       _paintGlassBar(canvas, geometry, shadow);
     } else if (floatingBar) {
@@ -620,6 +654,8 @@ class _MiniScreenPainter extends CustomPainter {
   bool shouldRepaint(_MiniScreenPainter oldDelegate) {
     return oldDelegate.colorScheme != colorScheme ||
         oldDelegate.floatingBar != floatingBar ||
+        oldDelegate.compactBar != compactBar ||
+        oldDelegate.compactBarOnRight != compactBarOnRight ||
         oldDelegate.liquidGlass != liquidGlass ||
         oldDelegate.selected != selected ||
         oldDelegate.previous != previous ||

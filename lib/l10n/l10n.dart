@@ -858,6 +858,12 @@ abstract class AppLocalizations {
   /// **'{appName} (Safe mode)'**
   String safeModeAppTitle(Object appName);
 
+  /// No description provided for @upstreamProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream project'**
+  String get upstreamProject;
+
   /// No description provided for @project.
   ///
   /// In en, this message translates to:
@@ -2999,6 +3005,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Can\'t save'**
   String get cannotSave;
+
+  /// No description provided for @capsuleCollapsePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Capsule collapse position'**
+  String get capsuleCollapsePosition;
+
+  /// No description provided for @capsuleLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get capsuleLeft;
+
+  /// No description provided for @capsuleRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get capsuleRight;
+
+  /// No description provided for @capsuleNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Capsule'**
+  String get capsuleNavigation;
 
   /// No description provided for @navigationBarStyle.
   ///
@@ -7529,6 +7559,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conditions on one field match any of them, on different fields all.'**
   String get httpConditionTip;
+
+  /// No description provided for @routeMapGlobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Show globe'**
+  String get routeMapGlobe;
+
+  /// No description provided for @routeMapFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Show flat map'**
+  String get routeMapFlat;
+
+  /// No description provided for @expandBottomNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand bottom navigation'**
+  String get expandBottomNavigation;
 
   /// No description provided for @routeBoard.
   ///

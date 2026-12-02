@@ -413,6 +413,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get upstreamProject => 'Projet d’origine';
+
+  @override
   String get project => 'Projet';
 
   @override
@@ -1560,6 +1563,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cannotSave => 'Enregistrement impossible';
+
+  @override
+  String get capsuleCollapsePosition => 'Position de la capsule repliée';
+
+  @override
+  String get capsuleLeft => 'Gauche';
+
+  @override
+  String get capsuleRight => 'Droite';
+
+  @override
+  String get capsuleNavigation => 'Capsule';
 
   @override
   String get navigationBarStyle => 'Barre inférieure';
@@ -4338,6 +4353,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Les conditions d’un même champ en demandent une seule, celles de champs différents toutes.';
+
+  @override
+  String get routeMapGlobe => 'Afficher le globe';
+
+  @override
+  String get routeMapFlat => 'Afficher la carte plane';
+
+  @override
+  String get expandBottomNavigation => 'Déployer la navigation';
 
   @override
   String get routeBoard => 'Routage';

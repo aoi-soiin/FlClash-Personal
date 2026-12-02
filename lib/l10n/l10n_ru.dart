@@ -405,6 +405,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get upstreamProject => 'Исходный проект';
+
+  @override
   String get project => 'Проект';
 
   @override
@@ -1542,6 +1545,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cannotSave => 'Не удалось сохранить';
+
+  @override
+  String get capsuleCollapsePosition => 'Положение свёрнутой капсулы';
+
+  @override
+  String get capsuleLeft => 'Слева';
+
+  @override
+  String get capsuleRight => 'Справа';
+
+  @override
+  String get capsuleNavigation => 'Капсула';
 
   @override
   String get navigationBarStyle => 'Нижняя панель';
@@ -4285,6 +4300,15 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Условия по одному полю объединяются через «или», по разным полям — через «и».';
+
+  @override
+  String get routeMapGlobe => 'Показать глобус';
+
+  @override
+  String get routeMapFlat => 'Показать плоскую карту';
+
+  @override
+  String get expandBottomNavigation => 'Развернуть навигацию';
 
   @override
   String get routeBoard => 'Маршрут';

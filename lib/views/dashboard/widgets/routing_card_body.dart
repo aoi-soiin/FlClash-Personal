@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/routing_map.dart';
@@ -20,6 +22,8 @@ class RoutingCardBody extends StatelessWidget {
     this.toLabel = 'TO',
     this.obscureInfo = false,
     this.privacyAction,
+    this.mapAction,
+    this.globe = false,
     required this.onTap,
   });
 
@@ -34,6 +38,8 @@ class RoutingCardBody extends StatelessWidget {
   final String toLabel;
   final bool obscureInfo;
   final Widget? privacyAction;
+  final Widget? mapAction;
+  final bool globe;
   final VoidCallback? onTap;
 
   @override
@@ -48,10 +54,26 @@ class RoutingCardBody extends StatelessWidget {
             glyph: AppGlyphs.shuffle,
             title: title,
             chevron: onTap != null,
-            trailing: [?privacyAction],
+            trailing: [?mapAction, ?privacyAction],
           ),
           const SizedBox(height: 4),
-          RoutingMap(land: land, stops: stops),
+          LayoutBuilder(
+            builder: (context, constraints) => TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                end: globe ? math.min(206, constraints.maxWidth) : 134,
+              ),
+              duration: context.motionDuration(
+                const Duration(milliseconds: 280),
+              ),
+              curve: Curves.easeInOutCubic,
+              builder: (_, height, _) => RoutingMap(
+                land: land,
+                stops: stops,
+                globe: globe,
+                height: height,
+              ),
+            ),
+          ),
           Row(
             children: [
               Expanded(

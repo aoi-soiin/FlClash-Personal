@@ -392,6 +392,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get upstreamProject => '원본 프로젝트';
+
+  @override
   String get project => '프로젝트';
 
   @override
@@ -1503,6 +1506,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cannotSave => '저장할 수 없음';
+
+  @override
+  String get capsuleCollapsePosition => '캡슐 접기 위치';
+
+  @override
+  String get capsuleLeft => '왼쪽';
+
+  @override
+  String get capsuleRight => '오른쪽';
+
+  @override
+  String get capsuleNavigation => '캡슐';
 
   @override
   String get navigationBarStyle => '하단 바';
@@ -4161,6 +4176,15 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get httpConditionTip =>
       '같은 필드의 조건은 하나만 맞으면 되고, 다른 필드의 조건은 모두 맞아야 합니다.';
+
+  @override
+  String get routeMapGlobe => '지구본 표시';
+
+  @override
+  String get routeMapFlat => '평면 지도 표시';
+
+  @override
+  String get expandBottomNavigation => '탐색 메뉴 펼치기';
 
   @override
   String get routeBoard => '라우팅';

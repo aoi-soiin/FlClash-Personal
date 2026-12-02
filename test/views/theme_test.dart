@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/constant.dart';
@@ -321,6 +322,56 @@ void main() {
       await tester.pumpAndSettle();
       expect(readSetting().floatingNavigationBar, isTrue);
     });
+
+    testWidgets(
+      'capsule is a separate style and survives settings round trip',
+      (tester) async {
+        await pumpThemeView(tester);
+        expect(readSetting().floatingNavigationBar, isTrue);
+        expect(readSetting().capsuleNavigationBar, isFalse);
+        expect(find.text('Capsule collapse position'), findsNothing);
+        await tester.ensureVisible(find.text('Capsule'));
+        await tester.tap(find.text('Capsule'));
+        await tester.pumpAndSettle();
+        expect(readSetting().floatingNavigationBar, isTrue);
+        expect(readSetting().capsuleNavigationBar, isTrue);
+        expect(
+          AppSettingProps.fromJson(
+            jsonDecode(jsonEncode(readSetting())) as Map<String, dynamic>,
+          ).capsuleNavigationBar,
+          isTrue,
+        );
+
+        final position = find.text('Capsule collapse position');
+        await tester.ensureVisible(position);
+        expect(readSetting().capsuleNavigationOnRight, isTrue);
+        expect(find.text('Right'), findsOneWidget);
+        await tester.tap(position);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Left').last);
+        await tester.pumpAndSettle();
+        expect(readSetting().capsuleNavigationOnRight, isFalse);
+        expect(
+          AppSettingProps.fromJson(
+            jsonDecode(jsonEncode(readSetting())) as Map<String, dynamic>,
+          ).capsuleNavigationOnRight,
+          isFalse,
+        );
+        await tester.ensureVisible(find.text('Floating'));
+        await tester.tap(find.text('Floating'));
+        await tester.pumpAndSettle();
+        expect(readSetting().floatingNavigationBar, isTrue);
+        expect(readSetting().capsuleNavigationBar, isFalse);
+        expect(find.text('Capsule collapse position'), findsNothing);
+        expect(
+          AppSettingProps.fromJson({
+            'floatingNavigationBar': false,
+          }).capsuleNavigationBar,
+          isFalse,
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
 
     testWidgets('picks a sliding or fading tab switch', (tester) async {
       await pumpThemeView(tester);

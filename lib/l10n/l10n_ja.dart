@@ -393,6 +393,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get upstreamProject => '元のプロジェクト';
+
+  @override
   String get project => 'プロジェクト';
 
   @override
@@ -1503,6 +1506,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cannotSave => '保存できません';
+
+  @override
+  String get capsuleCollapsePosition => 'カプセルを閉じる位置';
+
+  @override
+  String get capsuleLeft => '左側';
+
+  @override
+  String get capsuleRight => '右側';
+
+  @override
+  String get capsuleNavigation => 'カプセル';
 
   @override
   String get navigationBarStyle => 'ボトムバー';
@@ -4083,6 +4098,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同じフィールドの条件はいずれか一つ、異なるフィールドの条件はすべてに一致します。';
+
+  @override
+  String get routeMapGlobe => '地球儀を表示';
+
+  @override
+  String get routeMapFlat => '平面地図を表示';
+
+  @override
+  String get expandBottomNavigation => 'ナビゲーションを展開';
 
   @override
   String get routeBoard => 'ルート';

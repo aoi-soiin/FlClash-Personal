@@ -10,6 +10,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/font_family.dart';
 import 'package:fl_clash/views/theme_preview.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -607,46 +608,90 @@ class _PureBlackItem extends ConsumerWidget {
   }
 }
 
+enum _BottomBarStyle { floating, docked, capsule }
+
 class _NavigationBarItem extends ConsumerWidget {
   const _NavigationBarItem();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final appLocalizations = context.appLocalizations;
-    final floatingBar = ref.watch(_floatingBarProvider);
-    final liquidGlass = ref.watch(_liquidGlassProvider);
-    final colorScheme = context.colorScheme;
-    return PreviewChoiceGroup<bool>(
-      info: Info(
-        label: appLocalizations.navigationBarStyle,
-        glyph: AppGlyphs.layers,
+    final l10n = context.appLocalizations;
+    final (floating, capsule, capsuleOnRight) = ref.watch(
+      appSettingProvider.select(
+        (state) => (
+          state.floatingNavigationBar,
+          state.capsuleNavigationBar,
+          state.capsuleNavigationOnRight,
+        ),
       ),
-      value: floatingBar,
+    );
+    final supportsCapsule = defaultTargetPlatform == TargetPlatform.android;
+    final liquidGlass = ref.watch(_liquidGlassProvider);
+    final selected = !floating
+        ? _BottomBarStyle.docked
+        : capsule && supportsCapsule
+        ? _BottomBarStyle.capsule
+        : _BottomBarStyle.floating;
+
+    PreviewChoice<_BottomBarStyle> choice(
+      _BottomBarStyle style,
+      String label,
+    ) => PreviewChoice(
+      value: style,
+      label: label,
+      pictogram: MiniScreenThumb(
+        screen: MiniScreen(
+          colorScheme: context.colorScheme,
+          floatingBar: style != _BottomBarStyle.docked,
+          compactBar: style == _BottomBarStyle.capsule,
+          compactBarOnRight: capsuleOnRight,
+          liquidGlass: liquidGlass,
+        ),
+      ),
+    );
+    final styles = PreviewChoiceGroup<_BottomBarStyle>(
+      info: Info(label: l10n.navigationBarStyle, glyph: AppGlyphs.layers),
+      value: selected,
       choices: [
-        PreviewChoice(
-          value: true,
-          label: appLocalizations.floating,
-          pictogram: MiniScreenThumb(
-            screen: MiniScreen(
-              colorScheme: colorScheme,
-              floatingBar: true,
-              liquidGlass: liquidGlass,
+        choice(_BottomBarStyle.floating, l10n.floating),
+        choice(_BottomBarStyle.docked, l10n.docked),
+        if (supportsCapsule)
+          choice(_BottomBarStyle.capsule, l10n.capsuleNavigation),
+      ],
+      onChanged: (value) => ref
+          .read(appSettingProvider.notifier)
+          .update(
+            (state) => state.copyWith(
+              floatingNavigationBar: value != _BottomBarStyle.docked,
+              capsuleNavigationBar: value == _BottomBarStyle.capsule,
             ),
           ),
-        ),
-        PreviewChoice(
-          value: false,
-          label: appLocalizations.docked,
-          pictogram: MiniScreenThumb(
-            screen: MiniScreen(colorScheme: colorScheme, floatingBar: false),
-          ),
+    );
+    if (selected != _BottomBarStyle.capsule) return styles;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        styles,
+        Padding(
+          padding: context.listInsets.page(top: 6),
+          child: generateGroup([
+            ConfigOptionsItem<bool>(
+              selector: appSettingProvider.select(
+                (state) => state.capsuleNavigationOnRight,
+              ),
+              title: (l) => l.capsuleCollapsePosition,
+              options: const [false, true],
+              textBuilder: (right) =>
+                  right ? l10n.capsuleRight : l10n.capsuleLeft,
+              onChanged: (ref, right) => ref
+                  .read(appSettingProvider.notifier)
+                  .update(
+                    (state) => state.copyWith(capsuleNavigationOnRight: right),
+                  ),
+            ),
+          ]),
         ),
       ],
-      onChanged: (value) {
-        ref
-            .read(appSettingProvider.notifier)
-            .update((state) => state.copyWith(floatingNavigationBar: value));
-      },
     );
   }
 }

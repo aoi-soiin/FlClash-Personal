@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/compact_navigation_dock.dart';
 import 'package:fl_clash/ui/scroll_chrome.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -82,8 +83,31 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
     final state = ref.watch(navigationStateProvider);
     final isMobile = state.viewMode == ViewMode.mobile;
     final navigationItems = state.navigationItems;
-    final floating = ref.watch(
-      appSettingProvider.select((state) => state.floatingNavigationBar),
+    final (floating, prefersCapsule, capsuleOnRight) = ref.watch(
+      appSettingProvider.select(
+        (state) => (
+          state.floatingNavigationBar,
+          state.capsuleNavigationBar,
+          state.capsuleNavigationOnRight,
+        ),
+      ),
+    );
+    final capsule =
+        defaultTargetPlatform == TargetPlatform.android && prefersCapsule;
+    final destinations = [
+      for (final item in navigationItems)
+        NavigationDockDestination(glyph: item.glyph, label: item.label.label),
+    ];
+    void select(int index) => _handleToPage(navigationItems[index].label, ref);
+    ref.listen(
+      appSettingProvider.select(
+        (state) => (
+          state.floatingNavigationBar,
+          state.capsuleNavigationBar,
+          state.capsuleNavigationOnRight,
+        ),
+      ),
+      (_, _) => _chrome.show(),
     );
     return ScrollChromeScope(
       controller: _chrome,
@@ -114,25 +138,28 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
                     bottom: 0,
                     child: AnimatedVisibility.bottomNavigation(
                       visible: isMobile && floating,
-                      child: ScrollChromeTransition(
-                        controller: _chrome,
-                        offset: const Offset(0, .65),
-                        shrink: true,
-                        child: _NavigationPadding(
-                          child: NavigationDock(
-                            destinations: [
-                              for (final item in navigationItems)
-                                NavigationDockDestination(
-                                  glyph: item.glyph,
-                                  label: item.label.label,
+                      child: _NavigationPadding(
+                        child: capsule
+                            ? CompactNavigationDock(
+                                controller: _chrome,
+                                onRight: capsuleOnRight,
+                                destinations: destinations,
+                                selectedIndex: state.currentIndex,
+                                expandLabel: context
+                                    .appLocalizations
+                                    .expandBottomNavigation,
+                                onSelected: select,
+                              )
+                            : ScrollChromeTransition(
+                                controller: _chrome,
+                                offset: const Offset(0, .65),
+                                shrink: true,
+                                child: NavigationDock(
+                                  destinations: destinations,
+                                  selectedIndex: state.currentIndex,
+                                  onSelected: select,
                                 ),
-                            ],
-                            selectedIndex: state.currentIndex,
-                            onSelected: (index) {
-                              _handleToPage(navigationItems[index].label, ref);
-                            },
-                          ),
-                        ),
+                              ),
                       ),
                     ),
                   ),
@@ -141,27 +168,20 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
             ),
             AnimatedVisibility.bottomNavigation(
               visible: isMobile && !floating,
-              child: ScrollChromeTransition(
-                controller: _chrome,
-                offset: const Offset(0, .65),
-                shrink: true,
-                child: _NavigationPadding(
-                  child: NavigationBar(
-                    destinations: [
-                      for (final (index, item) in navigationItems.indexed)
-                        NavigationDestination(
-                          icon: AnimatedGlyph(
-                            glyph: item.glyph,
-                            filled: index == state.currentIndex,
-                          ),
-                          label: item.label.label,
+              child: _NavigationPadding(
+                child: NavigationBar(
+                  destinations: [
+                    for (final (index, item) in navigationItems.indexed)
+                      NavigationDestination(
+                        icon: AnimatedGlyph(
+                          glyph: item.glyph,
+                          filled: index == state.currentIndex,
                         ),
-                    ],
-                    selectedIndex: state.currentIndex,
-                    onDestinationSelected: (index) {
-                      _handleToPage(navigationItems[index].label, ref);
-                    },
-                  ),
+                        label: item.label.label,
+                      ),
+                  ],
+                  selectedIndex: state.currentIndex,
+                  onDestinationSelected: select,
                 ),
               ),
             ),

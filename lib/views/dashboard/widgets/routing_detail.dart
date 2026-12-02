@@ -18,6 +18,7 @@ class RoutingDetailView extends ConsumerWidget {
     required this.land,
     required this.stops,
     required this.node,
+    this.globe = false,
   });
   final TrackerInfo connection;
   final IpInfo? direct;
@@ -27,6 +28,7 @@ class RoutingDetailView extends ConsumerWidget {
   final List<List<Offset>> land;
   final List<RouteMapPoint?> stops;
   final String node;
+  final bool globe;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,7 +62,13 @@ class RoutingDetailView extends ConsumerWidget {
             inert: true,
             shape: AppShape.xl,
             padding: const EdgeInsets.all(16),
-            child: RoutingMap(land: land, stops: stops, height: 170),
+            child: RoutingMap(
+              land: land,
+              stops: stops,
+              height: globe ? 228 : 170,
+              globe: globe,
+              interactiveGlobe: true,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),

@@ -116,6 +116,13 @@ class AboutView extends ConsumerWidget {
                 url: 'https://github.com/$updateRepository',
                 label: 'github.com/$updateRepository',
               ),
+              if (updateRepository != repository)
+                _buildLinkItem(
+                  glyph: AppGlyphs.link,
+                  title: appLocalizations.upstreamProject,
+                  url: 'https://github.com/$repository',
+                  label: 'github.com/$repository',
+                ),
               _buildLinkItem(
                 glyph: AppGlyphs.cpu,
                 title: appLocalizations.core,

@@ -391,6 +391,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get upstreamProject => '原项目';
+
+  @override
   String get project => '项目';
 
   @override
@@ -1495,6 +1498,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cannotSave => '无法保存';
+
+  @override
+  String get capsuleCollapsePosition => '胶囊收起位置';
+
+  @override
+  String get capsuleLeft => '左侧';
+
+  @override
+  String get capsuleRight => '右侧';
+
+  @override
+  String get capsuleNavigation => '胶囊';
 
   @override
   String get navigationBarStyle => '底栏';
@@ -4036,6 +4051,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同一字段的条件满足其一即可，不同字段的都要满足。';
+
+  @override
+  String get routeMapGlobe => '切换到地球视图';
+
+  @override
+  String get routeMapFlat => '切换到平面地图';
+
+  @override
+  String get expandBottomNavigation => '展开底部导航';
 
   @override
   String get routeBoard => '路由';

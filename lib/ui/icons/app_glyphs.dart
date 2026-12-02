@@ -21,6 +21,27 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.detail),
   ]);
 
+  static const flatRouteMap = Glyph([
+    GlyphPolyline([
+      GlyphVertex(3, 6, 1.5),
+      GlyphVertex(9, 4),
+      GlyphVertex(15, 6),
+      GlyphVertex(21, 4, 1.5),
+      GlyphVertex(21, 18, 1.5),
+      GlyphVertex(15, 20),
+      GlyphVertex(9, 18),
+      GlyphVertex(3, 20, 1.5),
+    ], closed: true),
+    GlyphPolyline([
+      GlyphVertex(9, 5),
+      GlyphVertex(9, 18),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(15, 6),
+      GlyphVertex(15, 19),
+    ], role: GlyphRole.detail),
+  ]);
+
   static const profiles = Glyph([
     GlyphPolyline([
       GlyphVertex(5, 3, 2.5),

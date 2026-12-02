@@ -1,12 +1,24 @@
-import 'package:flutter/widgets.dart';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
+
+part 'routing_globe.dart';
 
 class RouteMapPoint {
   const RouteMapPoint(this.longitude, this.latitude);
   final double longitude;
   final double latitude;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RouteMapPoint &&
+      other.longitude == longitude &&
+      other.latitude == latitude;
+
+  @override
+  int get hashCode => Object.hash(longitude, latitude);
 }
 
 class RoutingMap extends StatelessWidget {
@@ -15,20 +27,30 @@ class RoutingMap extends StatelessWidget {
     required this.land,
     required this.stops,
     this.height = 134,
+    this.globe = false,
+    this.interactiveGlobe = false,
   });
 
   final List<List<Offset>> land;
   final List<RouteMapPoint?> stops;
   final double height;
+  final bool globe;
+  final bool interactiveGlobe;
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: SizedBox(
       height: height,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _MapPainter(land, stops, Theme.of(context).colorScheme),
-      ),
+      child: globe
+          ? _RoutingGlobe(
+              land: land,
+              stops: stops,
+              interactive: interactiveGlobe,
+            )
+          : CustomPaint(
+              painter: _MapPainter(land, stops, Theme.of(context).colorScheme),
+            ),
     ),
   );
 }
@@ -140,6 +162,6 @@ class _MapPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MapPainter oldDelegate) =>
       oldDelegate.land != land ||
-      oldDelegate.stops != stops ||
+      !listEquals(oldDelegate.stops, stops) ||
       oldDelegate.colors != colors;
 }

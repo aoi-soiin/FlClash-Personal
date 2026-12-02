@@ -12,7 +12,9 @@ import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_version.dart';
 import 'package:fl_clash/common/request.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class _PersonalAdapter implements HttpClientAdapter {
   _PersonalAdapter(this.reply);
@@ -40,7 +42,7 @@ class _PersonalAdapter implements HttpClientAdapter {
 
 void main() {
   group('personal repository updates', () {
-    const tag = 'v0.9.5-personal.1';
+    const tag = 'v0.9.5-personal.3';
     late Directory directory;
     late Request client;
     final package = utf8.encode('test package contents');
@@ -57,6 +59,37 @@ void main() {
       client.releaseDio.close(force: true);
       await directory.delete(recursive: true);
     });
+
+    test(
+      'the next revision is offered once with the same visible version',
+      () async {
+        const builtTag = String.fromEnvironment('RELEASE_TAG');
+        globalState.packageInfo = PackageInfo(
+          appName: 'FlClash',
+          packageName: 'com.follow.clash.flagtest',
+          version: '0.9.5',
+          buildNumber: '1',
+        );
+        final adapter = _PersonalAdapter((options) {
+          expect(options.uri.path, endsWith('/latest'));
+          return ResponseBody.fromString(
+            jsonEncode({'tag_name': tag}),
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        });
+        client.dio.httpClientAdapter = adapter;
+        final update = await client.checkForUpdate(UpdateChannel.stable);
+        final installed = installedReleaseVersion('0.9.5', builtTag: builtTag);
+        expect(
+          update?['tag_name'],
+          ReleaseVersion.tryParse(tag)! > installed ? tag : null,
+        );
+        expect(installedVersionLabel('0.9.5', builtTag: builtTag), 'v0.9.5');
+      },
+    );
 
     test('legacy prerelease settings still select stable releases', () async {
       final adapter = _PersonalAdapter((options) {
@@ -109,7 +142,11 @@ void main() {
       expect(adapter.requests, hasLength(3));
       final installed = installedReleaseVersion('0.9.5', builtTag: tag);
       expect(installed.toString(), tag);
-      expect(ReleaseVersion.tryParse('v0.9.5-personal.2')! > installed, isTrue);
+      expect(
+        installed >
+            installedReleaseVersion('0.9.5', builtTag: 'v0.9.5-personal.2'),
+        isTrue,
+      );
       expect(ReleaseVersion.tryParse('v0.9.6-personal.1')! > installed, isTrue);
     });
 

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/request.dart';
@@ -254,6 +255,14 @@ void main() {
     await tester.pump();
 
     expect(find.byType(AboutView), findsOneWidget);
+    if (updateRepository != repository) {
+      expect(find.text('Upstream project'), findsOneWidget);
+      expect(find.text('github.com/$repository'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Upstream project')).dy,
+        greaterThan(tester.getTopLeft(find.text('Project')).dy),
+      );
+    }
     expect(find.text('Telegram'), findsOneWidget);
     final hero = find.byWidgetPredicate(
       (widget) => widget.runtimeType.toString() == '_AboutHero',
@@ -296,26 +305,17 @@ void main() {
       lessThan(tester.getRect(find.text(l10n.autoCheckUpdate)).top),
     );
     expect(
-      tester.getRect(find.text(l10n.autoCheckUpdate)).top,
-      lessThan(tester.getRect(find.text(l10n.updateChannel)).top),
-    );
-    expect(
-      tester.getRect(find.text(l10n.updateChannel)).bottom,
+      tester.getRect(find.text(l10n.autoCheckUpdate)).bottom,
       lessThan(tester.getRect(find.widgetWithText(ListHeader, l10n.more)).top),
     );
     expect(find.byGlyph(AppGlyphs.autoCheckUpdate), findsOneWidget);
-    expect(find.byGlyph(AppGlyphs.updateChannel), findsOneWidget);
+    expect(find.text(l10n.updateChannel), findsNothing);
     final titleStart = tester.getRect(find.text(l10n.project)).left;
     expect(tester.getRect(find.text(l10n.autoCheckUpdate)).left, titleStart);
-    expect(tester.getRect(find.text(l10n.updateChannel)).left, titleStart);
     final linkRowHeight = tester
         .getSize(find.widgetWithText(ListItem, l10n.project))
         .height;
     expect(tester.getSize(find.byType(ConfigToggleItem)).height, linkRowHeight);
-    expect(
-      tester.getSize(find.byType(ConfigOptionsItem<UpdateChannel>)).height,
-      linkRowHeight,
-    );
 
     expect(container.read(appSettingProvider).autoCheckUpdate, isTrue);
     await tester.tap(
@@ -327,16 +327,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(appSettingProvider).autoCheckUpdate, isFalse);
 
-    expect(
-      container.read(appSettingProvider).updateChannel,
-      UpdateChannel.stable,
-    );
-    await tester.tap(find.text(l10n.updateChannel));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.updateChannelPre));
-    await tester.pumpAndSettle();
-    expect(container.read(appSettingProvider).updateChannel, UpdateChannel.pre);
-    expect(find.text(l10n.updateChannelPre), findsOneWidget);
     expect(tester.takeException(), null);
   });
 

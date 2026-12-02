@@ -18,7 +18,7 @@
 
 ### 逻辑路由地图
 
-通过本地地图展示本机、代理节点与目标服务器之间的逻辑路径，并提供本机 IP、节点名称和目标域名摘要。点击卡片可查看代理链路、连接流量、协议、匹配规则及连接时间等可用信息。
+通过本地地图展示本机、代理节点与目标服务器之间的逻辑路径，并提供本机 IP、节点名称和目标域名摘要。点击卡片可查看代理链路、连接流量、协议、匹配规则及连接时间等可用信息。点地图图标可在平面地图和灰色地球之间切换，地球模式会展开卡片，详情页支持拖动旋转。
 
 地理位置依据连接数据与本地信息估算，缺失时显示已有信息。地图表示逻辑路由，不代表物理线路追踪或服务器真实位置。
 
@@ -26,13 +26,13 @@
 
 路由卡片右上角提供独立的可见性开关，一键将本机 IP、代理节点和目标域名摘要替换为星号，适用于截图和公开展示。相关 IP 信息同时遵循应用原有的隐藏 IP 设置。
 
-### 滚动交互
+### 导航栏样式
 
-向下滚动时，顶部标题与操作区域平滑收起，底部导航栏通过缩放、位移与淡出协调隐藏；向上滚动或返回顶部时恢复显示。
+在「主题 → 导航栏样式」中可以选择悬浮、固定或胶囊。胶囊随滚动收成圆形，可设在左侧或右侧，点按圆钮即可展开。固定样式在滚动时始终显示，顶部标题和操作按钮也保持可见。
 
 ### 应用内更新
 
-应用仅通过本仓库获取正式版更新，可在“关于”页面检查新版本、查看更新说明并下载安装包。下载流程包含 SHA-256 校验，安装由 Android 系统确认，无需 GitHub 账号或令牌。
+应用仅通过本仓库获取正式版更新，可在“关于”页面检查新版本、查看更新说明并下载安装包。下载流程包含 SHA-256 校验，安装由 Android 系统确认，无需 GitHub 账号或令牌。「关于 → 更多」提供本项目及上游 FlClash 的入口。
 
 ## 界面预览
 
@@ -40,7 +40,7 @@
 | --- | --- |
 | ![浅色仪表盘](https://github.com/boie57/FlClash-Personal/releases/download/v0.9.5-personal.1/FlClash-v0.9.5-light.png) | ![深色仪表盘](https://github.com/boie57/FlClash-Personal/releases/download/v0.9.5-personal.1/FlClash-v0.9.5-dark.png) |
 
-预览由实际界面组件配合示例数据渲染。
+路由地图对比：[浅色](https://github.com/boie57/FlClash-Personal/releases/download/v0.9.5-personal.3/route-globe-sizing-light.png) · [深色](https://github.com/boie57/FlClash-Personal/releases/download/v0.9.5-personal.3/route-globe-sizing-dark.png)
 
 ## 下载与安装
 
@@ -61,10 +61,10 @@
 准备 Flutter 3.50.1、Dart 3.14、Go 1.27.1、Rust、JDK 17、Android SDK 37 和 NDK 28.2，并初始化仓库指定的子模块。在项目根目录运行：
 
 ```powershell
-.\tool\build_personal_android.ps1
+.\tool\build_personal_android.ps1 -ReleaseTag v0.9.5-personal.3
 ```
 
-构建参数、签名和后续发版要求参见 [个人版构建脚本](tool/build_personal_android.ps1) 与 Release 中的维护资料。
+构建参数见 [个人版构建脚本](tool/build_personal_android.ps1)。
 
 ## 来源与许可
 

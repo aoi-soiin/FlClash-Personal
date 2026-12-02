@@ -45,6 +45,7 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
   late final OutboundIpProbe _directProbe;
   var _watchingDirect = false;
   var _detailsOpen = false;
+  var _showGlobe = false;
   RoutingGeography? _geography;
   TrackerInfo? _connection;
   var _visible = false;
@@ -276,6 +277,12 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
         stops: stops,
         title: l10n.routeBoard,
         obscureInfo: hideRouteInfo,
+        globe: _showGlobe,
+        mapAction: DashboardIconButton(
+          glyph: _showGlobe ? AppGlyphs.flatRouteMap : AppGlyphs.proxies,
+          tooltip: _showGlobe ? l10n.routeMapFlat : l10n.routeMapGlobe,
+          onPressed: () => setState(() => _showGlobe = !_showGlobe),
+        ),
         privacyAction: Semantics(
           toggled: hideRouteInfo,
           child: DashboardIconButton(
@@ -307,6 +314,7 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
                   land: geography?.land ?? const [],
                   stops: stops,
                   node: nodeLabel,
+                  globe: _showGlobe,
                 ),
               ),
       ),
