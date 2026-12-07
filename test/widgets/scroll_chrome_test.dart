@@ -178,4 +178,54 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('reversing dock hide mid-flight keeps continuous motion without '
+      'jumping', (tester) async {
+    final chrome = ScrollChromeController();
+    addTearDown(chrome.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(),
+          child: Center(
+            child: ScrollChromeTransition(
+              controller: chrome,
+              offset: const Offset(0, .65),
+              shrink: true,
+              child: const SizedBox(width: 300, height: 70),
+            ),
+          ),
+        ),
+      ),
+    );
+    chrome.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    final beforeDy = tester
+        .widget<FractionalTranslation>(find.byType(FractionalTranslation))
+        .translation
+        .dy;
+
+    chrome.show();
+    await tester.pump();
+    final afterDy = tester
+        .widget<FractionalTranslation>(find.byType(FractionalTranslation))
+        .translation
+        .dy;
+    expect(afterDy, closeTo(beforeDy, 0.01));
+
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Transform>(find.byType(Transform)).transform.storage[0],
+      closeTo(1, .001),
+    );
+    expect(
+      tester
+          .widget<FractionalTranslation>(find.byType(FractionalTranslation))
+          .translation
+          .dy,
+      closeTo(0, .001),
+    );
+  });
 }

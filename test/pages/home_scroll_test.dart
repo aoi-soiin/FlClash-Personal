@@ -102,7 +102,7 @@ void main() {
       expect(halfway.width, lessThan(expanded.width));
       expect(halfway.width, greaterThan(48));
       expect(halfway.right, greaterThanOrEqualTo(expanded.right));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 520));
       expect(tester.getSize(pane), const Size.square(48));
       expect(chrome.value, isFalse);
       expect(capsule, findsOneWidget);
@@ -116,28 +116,28 @@ void main() {
       await tester.tap(capsule);
       await tester.pump();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 520));
+      await tester.pump(const Duration(milliseconds: 760));
       expect(chrome.value, isTrue);
       expect(capsule, findsNothing);
       await tester.drag(list, const Offset(0, -180));
       await tester.pump();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 520));
+      await tester.pump(const Duration(milliseconds: 760));
       expect(chrome.value, isFalse);
       await tester.drag(list, const Offset(0, 120));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 520));
+      await tester.pump(const Duration(milliseconds: 760));
       expect(chrome.value, isTrue);
       await tester.drag(list, const Offset(0, -200));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 520));
+      await tester.pump(const Duration(milliseconds: 760));
       expect(chrome.value, isFalse);
       final scroll = tester.state<ScrollableState>(
         find.descendant(of: list, matching: find.byType(Scrollable)).first,
       );
       scroll.position.jumpTo(0);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 520));
+      await tester.pump(const Duration(milliseconds: 760));
       expect(chrome.value, isTrue);
       container
           .read(appSettingProvider.notifier)
@@ -152,12 +152,12 @@ void main() {
       final leftHalfway = tester.getRect(pane);
       expect(leftHalfway.left, lessThanOrEqualTo(leftExpanded.left));
       expect(leftHalfway.width, lessThan(leftExpanded.width));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 520));
       expect(tester.getSize(pane), const Size.square(48));
       expect(tester.getCenter(capsule).dx, lessThan(430 * .25));
       await tester.tap(capsule);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 520));
+      await tester.pump(const Duration(milliseconds: 760));
       expect(originalDock.hitTestable(), findsOneWidget);
       final toolsTab = find
           .descendant(of: originalDock, matching: find.text('Tools'))
