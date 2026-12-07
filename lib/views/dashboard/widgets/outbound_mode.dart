@@ -5,8 +5,8 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 import 'outbound_traffic.dart';
@@ -22,8 +22,75 @@ void _changeMode(WidgetRef ref, Mode mode) {
   ref.read(setupActionProvider.notifier).changeMode(mode);
 }
 
-class OutboundModeCard extends ConsumerWidget {
-  const OutboundModeCard({super.key});
+class OutboundModeCard extends StatelessWidget {
+  const OutboundModeCard({super.key, @visibleForTesting this.useTrafficLayout});
+
+  final bool? useTrafficLayout;
+
+  @override
+  Widget build(BuildContext context) {
+    final traffic =
+        useTrafficLayout ??
+        (system.isAndroid ||
+            const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW'));
+    if (traffic) {
+      return const _OutboundTrafficModeCard(
+        modeButtons: _AndroidOutboundModeSlider(),
+      );
+    }
+    return const _StandardOutboundModeCard();
+  }
+}
+
+class _OutboundTrafficModeCard extends ConsumerWidget {
+  const _OutboundTrafficModeCard({required this.modeButtons});
+
+  final Widget modeButtons;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final traffics = ref.watch(trafficsProvider);
+    return OutboundTrafficCard(
+      samples: traffics.list,
+      revision: traffics.revision,
+      total: ref.watch(totalTrafficProvider),
+      running: ref.watch(isStartProvider),
+      suspended: ref.watch(suspendProvider),
+      modeButtons: modeButtons,
+    );
+  }
+}
+
+class _AndroidOutboundModeSlider extends ConsumerWidget {
+  const _AndroidOutboundModeSlider();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode),
+    );
+    final glass = LiquidGlassScope.of(context);
+    final dark = context.colorScheme.brightness == Brightness.dark;
+    final tone = DashboardColors.of(context).tone;
+    final trackAlpha = glass ? (dark ? 0.50 : 0.60) : (dark ? 0.72 : 0.78);
+    return GlassSegmentedSlider<Mode>(
+      value: mode,
+      trackColor: tone.withValues(alpha: trackAlpha),
+      options: [
+        for (final item in Mode.values)
+          GlassSegmentedOption(
+            value: item,
+            label: item.label,
+            glyph: _glyphOf(item),
+          ),
+      ],
+      onChanged: (next) => _changeMode(ref, next),
+    );
+  }
+}
+
+class _StandardOutboundModeCard extends ConsumerWidget {
+  const _StandardOutboundModeCard();
 
   static const _outer = 26.0;
 
@@ -34,61 +101,39 @@ class OutboundModeCard extends ConsumerWidget {
     );
     final tone = DashboardColors.of(context).tone;
     final style = AppTextStyle.footnote.of(context, emphasized: true);
-    final traffic =
-        system.isAndroid ||
-        const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
-    final buttons = Theme(
-      data: Theme.of(context).copyWith(
-        colorScheme: context.colorScheme.copyWith(
-          primary: context.colorScheme.primary.withValues(
-            alpha: traffic ? 0.72 : 1,
-          ),
-        ),
-      ),
-      child: ConnectedButtonGroup(
-        children: [
-          for (final (index, item) in Mode.values.indexed)
-            Expanded(
-              child: ConnectedButton(
-                selected: item == mode,
-                first: index == 0,
-                last: index == Mode.values.length - 1,
-                outer: _outer,
-                inner: 12,
-                background: tone.withValues(alpha: traffic ? 0.72 : 1),
-                semanticLabel: item.label,
-                onTap: () => _changeMode(ref, item),
-                builder: (foreground) => SizedBox(
-                  height: 52,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 2,
-                    children: [
-                      GlyphIcon(_glyphOf(item), size: 18, color: foreground),
-                      Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: style.copyWith(color: foreground),
-                      ),
-                    ],
-                  ),
+    final buttons = ConnectedButtonGroup(
+      children: [
+        for (final (index, item) in Mode.values.indexed)
+          Expanded(
+            child: ConnectedButton(
+              selected: item == mode,
+              first: index == 0,
+              last: index == Mode.values.length - 1,
+              outer: _outer,
+              inner: 12,
+              background: tone,
+              semanticLabel: item.label,
+              onTap: () => _changeMode(ref, item),
+              builder: (foreground) => SizedBox(
+                height: 52,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 2,
+                  children: [
+                    GlyphIcon(_glyphOf(item), size: 18, color: foreground),
+                    Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style.copyWith(color: foreground),
+                    ),
+                  ],
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
-    if (traffic) {
-      return OutboundTrafficCard(
-        samples: ref.watch(trafficsProvider).list,
-        revision: ref.watch(trafficsProvider).revision,
-        total: ref.watch(totalTrafficProvider),
-        running: ref.watch(isStartProvider),
-        suspended: ref.watch(suspendProvider),
-        modeButtons: buttons,
-      );
-    }
     return DashboardCard(
       semanticLabel: context.appLocalizations.outboundMode,
       child: Column(

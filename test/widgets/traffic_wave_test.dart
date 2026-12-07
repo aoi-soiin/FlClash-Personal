@@ -101,4 +101,49 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'idle and sub-threshold traffic samples settle immediately without ticking',
+    (tester) async {
+      var values = <double>[0, 0, 0, 0];
+      var revision = 4;
+      Future<void> show({Color? fadeColor}) => tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(),
+            child: SizedBox(
+              width: 360,
+              height: 180,
+              child: TrafficWaveChart(
+                upload: values,
+                download: values,
+                revision: revision,
+                fadeColor: fadeColor,
+              ),
+            ),
+          ),
+        ),
+      );
+      double position() =>
+          (tester.widget<CustomPaint>(find.byType(CustomPaint)).painter
+                      as dynamic)
+                  .position
+              as double;
+      await show(fadeColor: const Color(0xff1c1e22));
+      values = [...values, 0];
+      revision++;
+      await show(fadeColor: const Color(0xff1c1e22));
+      expect(position(), closeTo(1, .001));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      values = [...values, 16];
+      revision++;
+      await show(fadeColor: const Color(0xfffafafa));
+      expect(position(), closeTo(1, .001));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

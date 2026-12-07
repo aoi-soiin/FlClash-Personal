@@ -53,6 +53,7 @@ class OutboundTrafficCard extends StatelessWidget {
                     ],
                     revision: revision,
                     active: active,
+                    fadeColor: DashboardColors.of(context).card,
                   ),
                 ),
               ),

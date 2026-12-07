@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart';
 
+const double _visibleRatio = 0.004;
+
 class TrafficWaveChart extends StatefulWidget {
   const TrafficWaveChart({
     super.key,
@@ -11,12 +13,14 @@ class TrafficWaveChart extends StatefulWidget {
     required this.revision,
     this.capacity = 30,
     this.active = true,
+    this.fadeColor,
   });
   final List<double> upload;
   final List<double> download;
   final int? revision;
   final int capacity;
   final bool active;
+  final Color? fadeColor;
 
   @override
   State<TrafficWaveChart> createState() => _TrafficWaveChartState();
@@ -76,20 +80,37 @@ class _TrafficWaveChartState extends State<TrafficWaveChart>
   }
 
   static List<double> _smooth(List<double> values) {
-    const weights = [1, 4, 6, 4, 1];
-    return [
-      for (var i = 0; i < values.length; i++)
-        [
-              for (var j = 0; j < weights.length; j++)
-                (i - 4 + j < 0 ? 0.0 : math.max(0.0, values[i - 4 + j])) *
-                    weights[j],
-            ].fold<double>(0, (a, b) => a + b) /
-            16,
-    ];
+    const weights = [1.0, 4.0, 6.0, 4.0, 1.0];
+    final result = List<double>.filled(values.length, 0);
+    for (var i = 0; i < values.length; i++) {
+      var sum = 0.0;
+      for (var j = 0; j < weights.length; j++) {
+        final index = i - 4 + j;
+        if (index >= 0) {
+          final sample = values[index];
+          if (sample > 0) {
+            sum += sample * weights[j];
+          }
+        }
+      }
+      result[i] = sum / 16;
+    }
+    return result;
   }
 
   static double _peak(List<double> values) =>
       values.fold<double>(8192, math.max);
+
+  bool _hasVisibleWave(List<double> values, double scale, double nextScale) {
+    final threshold = math.min(scale, nextScale) * _visibleRatio;
+    final start = math.max(0, values.length - widget.capacity - 3);
+    for (var i = start; i < values.length; i++) {
+      if (values[i] >= threshold) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   @override
   void didChangeDependencies() {
@@ -139,9 +160,10 @@ class _TrafficWaveChartState extends State<TrafficWaveChart>
     _nextDownScale = math.max(_downScale * 0.97, _peak(_down));
     final settle = _settleNextSample;
     _settleNextSample = false;
-    if (!_canAnimate ||
-        settle ||
-        (!_up.any((value) => value > 0) && !_down.any((value) => value > 0))) {
+    final visible =
+        _hasVisibleWave(_up, _upScale, _nextUpScale) ||
+        _hasVisibleWave(_down, _downScale, _nextDownScale);
+    if (!_canAnimate || settle || !visible) {
       _motion.value = 1;
     } else {
       _motion.forward(from: 0);
@@ -176,6 +198,7 @@ class _TrafficWaveChartState extends State<TrafficWaveChart>
         upScale: _upScale + (_nextUpScale - _upScale) * _motion.value,
         downScale: _downScale + (_nextDownScale - _downScale) * _motion.value,
         pending: _to,
+        fadeColor: widget.fadeColor,
       ),
     ),
   );
@@ -190,6 +213,7 @@ class _WavePainter extends CustomPainter {
     required this.upScale,
     required this.downScale,
     required this.pending,
+    this.fadeColor,
   });
   final List<double> up;
   final List<double> down;
@@ -198,13 +222,29 @@ class _WavePainter extends CustomPainter {
   final double upScale;
   final double downScale;
   final double pending;
+  final Color? fadeColor;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final dark = fadeColor == null || fadeColor!.computeLuminance() < 0.5;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    _draw(canvas, size, up, upScale, const Color(0xff34d399), .81);
-    _draw(canvas, size, down, downScale, const Color(0xff38bdf8), .86);
+    _draw(canvas, size, up, upScale, const Color(0xff34d399), .81, dark: dark);
+    _draw(
+      canvas,
+      size,
+      down,
+      downScale,
+      const Color(0xff38bdf8),
+      .86,
+      dark: dark,
+    );
+    if (fadeColor case final fade?) {
+      _paintEdgeFade(canvas, size, fade);
+    }
     canvas.restore();
   }
 
@@ -214,9 +254,11 @@ class _WavePainter extends CustomPainter {
     List<double> values,
     double scale,
     Color color,
-    double baseline,
-  ) {
-    if (!values.any((value) => value > 0)) return;
+    double baseline, {
+    required bool dark,
+  }) {
+    final threshold = scale * _visibleRatio;
+    if (!values.any((value) => value >= threshold)) return;
     final step = size.width / (capacity - 1);
     final path = Path();
     final firstX = size.width - (values.length - 1 - pending + position) * step;
@@ -245,14 +287,58 @@ class _WavePainter extends CustomPainter {
         y(i),
       );
     }
+    final lastX = firstX + (values.length - 1) * step;
+    final area = Path.from(path)
+      ..lineTo(lastX, size.height)
+      ..lineTo(firstX, size.height)
+      ..close();
+    final areaTop = size.height / 3;
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: dark ? 0.14 : 0.10),
+            color.withValues(alpha: dark ? 0.03 : 0.02),
+            color.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.72, 1],
+        ).createShader(Rect.fromLTRB(0, areaTop, size.width, size.height)),
+    );
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
+        ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = color.withValues(alpha: .46),
+        ..color = color.withValues(alpha: dark ? 0.52 : 0.58),
+    );
+  }
+
+  void _paintEdgeFade(Canvas canvas, Size size, Color fade) {
+    final edge = math.min(24.0, size.width * 0.08);
+    if (edge <= 0) {
+      return;
+    }
+    final transparent = fade.withValues(alpha: 0);
+    final leftRect = Rect.fromLTWH(0, 0, edge, size.height);
+    canvas.drawRect(
+      leftRect,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [fade, transparent],
+        ).createShader(leftRect),
+    );
+    final rightRect = Rect.fromLTWH(size.width - edge, 0, edge, size.height);
+    canvas.drawRect(
+      rightRect,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [transparent, fade],
+        ).createShader(rightRect),
     );
   }
 
@@ -262,5 +348,6 @@ class _WavePainter extends CustomPainter {
       down != oldDelegate.down ||
       position != oldDelegate.position ||
       upScale != oldDelegate.upScale ||
-      downScale != oldDelegate.downScale;
+      downScale != oldDelegate.downScale ||
+      fadeColor != oldDelegate.fadeColor;
 }

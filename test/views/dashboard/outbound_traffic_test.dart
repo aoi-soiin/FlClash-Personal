@@ -1,10 +1,17 @@
-import 'package:fl_clash/ui/ui.dart';
-import 'package:flutter/widgets.dart';
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/dashboard/widgets/outbound_mode.dart';
 import 'package:fl_clash/views/dashboard/widgets/outbound_traffic.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_app.dart';
+import '../../helpers/test_profiles.dart';
 
 void main() {
   testWidgets(
@@ -74,6 +81,70 @@ void main() {
       await show(running: false);
       await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'traffic mode card isolates slider rebuilds from traffic ticks and toggles lens on demand',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [profilesProvider.overrideWith(TestProfiles.new)],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(
+            liquidGlass: LiquidGlassQuality.ultra,
+            child: Scaffold(
+              title: 'Test',
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 360,
+                  child: OutboundModeCard(useTrafficLayout: true),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sliderFinder = find.byType(GlassSegmentedSlider<Mode>);
+      expect(sliderFinder, findsOneWidget);
+      expect(find.byType(LiquidGlass), findsNothing);
+
+      final before = tester.widget<GlassSegmentedSlider<Mode>>(sliderFinder);
+      for (var i = 1; i <= 5; i++) {
+        container
+            .read(trafficsProvider.notifier)
+            .addTraffic(Traffic(up: i * 4096, down: i * 8192));
+        container.read(totalTrafficProvider.notifier).value = Traffic(
+          up: i * 10240,
+          down: i * 20480,
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      final after = tester.widget<GlassSegmentedSlider<Mode>>(sliderFinder);
+      expect(identical(before, after), isTrue);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text(Mode.rule.label)),
+      );
+      await gesture.moveTo(tester.getCenter(find.text(Mode.direct.label)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+
+      expect(find.byType(LiquidGlass), findsNWidgets(2));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(container.read(patchClashConfigProvider).mode, Mode.direct);
+      expect(find.byType(LiquidGlass), findsNothing);
     },
   );
 }
