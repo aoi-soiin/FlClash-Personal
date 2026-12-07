@@ -4121,4 +4121,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showRouteInfo => '显示路由信息';
+
+  @override
+  String get connectionRoute => '去向';
+
+  @override
+  String get connectionRouteReject => '拦截';
 }

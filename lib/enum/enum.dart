@@ -138,12 +138,15 @@ enum RecordFacetKind {
   mitm,
   app,
   proxy,
+  route,
   level,
   type,
   initiator,
   cache,
   rcode,
 }
+
+enum ConnectionRoute { direct, reject, proxy }
 
 extension RecordToneExt on RecordTone {
   Color? accentColor(BuildContext context) {

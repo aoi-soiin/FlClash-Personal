@@ -4420,4 +4420,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get showRouteInfo => 'Mostrar información de enrutamiento';
+
+  @override
+  String get connectionRoute => 'Ruta';
+
+  @override
+  String get connectionRouteReject => 'Rechazado';
 }

@@ -4423,4 +4423,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get showRouteInfo => 'Afficher les informations de routage';
+
+  @override
+  String get connectionRoute => 'Itinéraire';
+
+  @override
+  String get connectionRouteReject => 'Bloqué';
 }

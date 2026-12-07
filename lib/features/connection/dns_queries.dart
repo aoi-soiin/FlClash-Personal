@@ -73,6 +73,21 @@ DnsFilterController dnsFilters() => ConditionFilterController(
     RecordFacetKind.initiator => DnsField.initiator,
     _ => null,
   },
+  quickGroupsOf: (controller, items) => [
+    controller.facetQuickGroup(
+      RecordFacetKind.initiator,
+      title: DnsField.initiator.label,
+      items: items,
+      limit: 5,
+    ),
+    controller.facetQuickGroup(
+      RecordFacetKind.type,
+      title: DnsField.type.label,
+      items: items,
+      limit: 6,
+    ),
+    controller.fieldQuickGroup(DnsField.upstream, items: items, limit: 4),
+  ],
 );
 
 /// The DNS queries in [feed] under the minute they were made in, following

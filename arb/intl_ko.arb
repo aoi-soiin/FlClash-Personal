@@ -1263,5 +1263,7 @@
   "routeEstablished": "연결 시작",
   "routeDevice": "기기",
   "hideRouteInfo": "라우팅 정보 숨기기",
-  "showRouteInfo": "라우팅 정보 표시"
+  "showRouteInfo": "라우팅 정보 표시",
+  "connectionRoute": "경로",
+  "connectionRouteReject": "차단"
 }

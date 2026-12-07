@@ -1263,5 +1263,7 @@
   "routeEstablished": "建立时间",
   "routeDevice": "本机",
   "hideRouteInfo": "隐藏路由信息",
-  "showRouteInfo": "显示路由信息"
+  "showRouteInfo": "显示路由信息",
+  "connectionRoute": "去向",
+  "connectionRouteReject": "拦截"
 }

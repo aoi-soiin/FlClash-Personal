@@ -4168,4 +4168,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get showRouteInfo => 'ルート情報を表示';
+
+  @override
+  String get connectionRoute => 'ルート';
+
+  @override
+  String get connectionRouteReject => '拒否';
 }

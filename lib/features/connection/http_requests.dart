@@ -205,6 +205,11 @@ HttpFilterController httpFilters() => ConditionFilterController(
     HttpField.app => [item.app?.process ?? ''],
     _ => field.valuesOf(item),
   },
+  quickGroupsOf: (controller, items) => [
+    controller.fieldQuickGroup(HttpField.method, items: items, limit: 5),
+    controller.fieldQuickGroup(HttpField.status, items: items, limit: 5),
+    controller.fieldQuickGroup(HttpField.app, items: items, limit: 5),
+  ],
 );
 
 /// Every connection's requests in [feed] under the minute they started in,

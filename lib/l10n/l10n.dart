@@ -7697,6 +7697,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show routing information'**
   String get showRouteInfo;
+
+  /// No description provided for @connectionRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get connectionRoute;
+
+  /// No description provided for @connectionRouteReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get connectionRouteReject;
 }
 
 class _AppLocalizationsDelegate

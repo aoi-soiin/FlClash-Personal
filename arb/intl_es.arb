@@ -1263,5 +1263,7 @@
   "routeEstablished": "Establecida",
   "routeDevice": "Equipo",
   "hideRouteInfo": "Ocultar información de enrutamiento",
-  "showRouteInfo": "Mostrar información de enrutamiento"
+  "showRouteInfo": "Mostrar información de enrutamiento",
+  "connectionRoute": "Ruta",
+  "connectionRouteReject": "Rechazado"
 }

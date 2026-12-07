@@ -28,6 +28,7 @@ class RequestsView extends ConsumerStatefulWidget {
   final ConnectionStatus status;
   final Future<List<TrackerInfo>> Function()? connectionsReader;
   final MitmQuery? httpQuery;
+  final bool? useAndroidStyle;
 
   const RequestsView({
     super.key,
@@ -36,6 +37,7 @@ class RequestsView extends ConsumerStatefulWidget {
     this.status = ConnectionStatus.all,
     @visibleForTesting this.connectionsReader,
     @visibleForTesting this.httpQuery,
+    @visibleForTesting this.useAndroidStyle,
   });
 
   @override
@@ -659,6 +661,11 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     }
   }
 
+  bool get _androidStyle =>
+      widget.useAndroidStyle ??
+      (system.isAndroid ||
+          const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW'));
+
   Widget _buildPage(
     Widget body, {
     required bool split,
@@ -673,7 +680,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     final header = _buildHeader(showsHttp: showsHttp);
     return Scaffold(
       title: PageLabel.requests.label,
-      searchState: AppBarSearchState(onSearch: _search),
+      searchState: _androidStyle ? null : AppBarSearchState(onSearch: _search),
       header: split ? null : header,
       menuItems: _buildMenuItems(
         hasActive: hasActive,
@@ -733,6 +740,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   }
 
   Widget _buildHeader({required bool showsHttp}) {
+    final androidStyle = _androidStyle;
     return Padding(
       padding: const EdgeInsets.only(top: _headerTop, bottom: 4),
       child: Column(
@@ -743,27 +751,59 @@ class _RequestsViewState extends ConsumerState<RequestsView>
             padding: EdgeInsets.symmetric(
               horizontal: context.listInsets.margin,
             ),
-            child: ConnectedButtonBar<RequestsSegment>(
-              segments: [
-                (
-                  RequestsSegment.connections,
-                  context.appLocalizations.connections,
-                ),
-                if (showsHttp) (RequestsSegment.http, 'HTTP'),
-                (RequestsSegment.dns, 'DNS'),
-              ],
-              value: _segment,
-              onChanged: _setSegment,
-            ),
+            child: androidStyle
+                ? GlassSegmentedSlider<RequestsSegment>(
+                    height: viewSwitcherHeight,
+                    options: [
+                      GlassSegmentedOption(
+                        value: RequestsSegment.connections,
+                        label: context.appLocalizations.connections,
+                      ),
+                      if (showsHttp)
+                        const GlassSegmentedOption(
+                          value: RequestsSegment.http,
+                          label: 'HTTP',
+                        ),
+                      const GlassSegmentedOption(
+                        value: RequestsSegment.dns,
+                        label: 'DNS',
+                      ),
+                    ],
+                    value: _segment,
+                    onChanged: _setSegment,
+                  )
+                : ConnectedButtonBar<RequestsSegment>(
+                    segments: [
+                      (
+                        RequestsSegment.connections,
+                        context.appLocalizations.connections,
+                      ),
+                      if (showsHttp) (RequestsSegment.http, 'HTTP'),
+                      (RequestsSegment.dns, 'DNS'),
+                    ],
+                    value: _segment,
+                    onChanged: _setSegment,
+                  ),
           ),
           switch (_segment) {
             RequestsSegment.connections => ConditionFilterRow(
               controller: _filters,
+              useFilterBubble: androidStyle,
+              searchQuery: _query,
+              onSearchChanged: androidStyle ? _search : null,
             ),
             RequestsSegment.http => ConditionFilterRow(
               controller: _httpFilters,
+              useFilterBubble: androidStyle,
+              searchQuery: _query,
+              onSearchChanged: androidStyle ? _search : null,
             ),
-            RequestsSegment.dns => ConditionFilterRow(controller: _dnsFilters),
+            RequestsSegment.dns => ConditionFilterRow(
+              controller: _dnsFilters,
+              useFilterBubble: androidStyle,
+              searchQuery: _query,
+              onSearchChanged: androidStyle ? _search : null,
+            ),
           },
         ],
       ),

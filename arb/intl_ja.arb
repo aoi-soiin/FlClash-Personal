@@ -1263,5 +1263,7 @@
   "routeEstablished": "接続開始",
   "routeDevice": "端末",
   "hideRouteInfo": "ルート情報を隠す",
-  "showRouteInfo": "ルート情報を表示"
+  "showRouteInfo": "ルート情報を表示",
+  "connectionRoute": "ルート",
+  "connectionRouteReject": "拒否"
 }

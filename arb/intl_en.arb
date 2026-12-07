@@ -1449,5 +1449,7 @@
   "routeEstablished": "Established",
   "routeDevice": "Device",
   "hideRouteInfo": "Hide routing information",
-  "showRouteInfo": "Show routing information"
+  "showRouteInfo": "Show routing information",
+  "connectionRoute": "Route",
+  "connectionRouteReject": "Reject"
 }

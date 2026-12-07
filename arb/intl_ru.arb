@@ -1263,5 +1263,7 @@
   "routeEstablished": "Время подключения",
   "routeDevice": "Устройство",
   "hideRouteInfo": "Скрыть сведения о маршруте",
-  "showRouteInfo": "Показать сведения о маршруте"
+  "showRouteInfo": "Показать сведения о маршруте",
+  "connectionRoute": "Маршрут",
+  "connectionRouteReject": "Отклонено"
 }

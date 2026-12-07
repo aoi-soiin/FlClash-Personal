@@ -1,13 +1,20 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/connection/connection_filters.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-TrackerInfo _connection(String id, {bool open = true}) => TrackerInfo(
+TrackerInfo _connection(
+  String id, {
+  bool open = true,
+  List<String> chains = const ['Proxy'],
+  String process = 'curl',
+  String network = 'tcp',
+}) => TrackerInfo(
   id: id,
   start: DateTime.utc(2026, 11, 22),
-  metadata: const Metadata(network: 'tcp', process: 'curl'),
-  chains: const ['Proxy'],
+  metadata: Metadata(network: network, process: process),
+  chains: chains,
   rule: 'MATCH',
   rulePayload: '',
   closedAt: open ? null : DateTime.utc(2026, 11, 22, 0, 1),
@@ -113,5 +120,100 @@ void main() {
     final third = RecordCondition(ConnectionField.ip, '1.1.1.1');
     controller.replace(first, third);
     expect(controller.conditions, [second, third]);
+  });
+
+  test('classifies terminal outbound chains into direct, reject, and proxy '
+      'routes', () {
+    expect(
+      _connection('a', chains: const ['DIRECT']).connectionRoute,
+      ConnectionRoute.direct,
+    );
+    expect(
+      _connection('b', chains: const ['direct', 'Domestic']).connectionRoute,
+      ConnectionRoute.direct,
+    );
+    expect(
+      _connection('c', chains: const ['REJECT']).connectionRoute,
+      ConnectionRoute.reject,
+    );
+    expect(
+      _connection(
+        'd',
+        chains: const ['REJECT-DROP', 'AdBlock'],
+      ).connectionRoute,
+      ConnectionRoute.reject,
+    );
+    expect(
+      _connection('e', chains: const ['HK-01', 'Proxy']).connectionRoute,
+      ConnectionRoute.proxy,
+    );
+    expect(_connection('f', chains: const []).connectionRoute, isNull);
+  });
+
+  test('quick filter groups hide zero-count routes, keep selected ones, and '
+      'exclude built-in terminals from exits', () {
+    final controller = connectionFilters();
+    addTearDown(controller.dispose);
+
+    controller.offer([
+      _connection('a', chains: const ['DIRECT', 'Domestic'], process: 'WeChat'),
+      _connection('b', chains: const ['HK-01', 'Proxy'], process: 'Chrome'),
+      _connection('c', chains: const ['HK-01', 'Proxy'], process: 'Chrome'),
+    ]);
+
+    expect(controller.options.value, isEmpty);
+    final withoutReject = controller.quickGroups();
+    final routeLabels = [
+      for (final opt in withoutReject.first.options) opt.label,
+    ];
+    expect(routeLabels, [
+      ConnectionRoute.direct.label,
+      ConnectionRoute.proxy.label,
+    ]);
+    expect(routeLabels, isNot(contains(ConnectionRoute.reject.label)));
+
+    final exitGroup = withoutReject.firstWhere(
+      (group) => group.title == ConnectionField.exit.label,
+    );
+    expect([for (final opt in exitGroup.options) opt.label], ['HK-01']);
+
+    controller.offer([
+      _connection('a', chains: const ['DIRECT'], process: 'WeChat'),
+      _connection('b', chains: const ['REJECT-DROP', 'Ads'], process: 'Ad'),
+      _connection('c', chains: const ['HK-01', 'Proxy'], process: 'Chrome'),
+    ]);
+    final withReject = controller.quickGroups().first.options;
+    expect(
+      [for (final opt in withReject) (opt.label, opt.count)],
+      [
+        (ConnectionRoute.direct.label, 1),
+        (ConnectionRoute.reject.label, 1),
+        (ConnectionRoute.proxy.label, 1),
+      ],
+    );
+
+    withReject[1].onToggle();
+    expect(
+      controller
+          .apply([
+            _connection('a', chains: const ['DIRECT']),
+            _connection('b', chains: const ['REJECT-DROP', 'Ads']),
+            _connection('c', chains: const ['HK-01', 'Proxy']),
+          ])
+          .map((info) => info.id),
+      ['b'],
+    );
+
+    controller.offer([
+      _connection('a', chains: const ['DIRECT']),
+    ]);
+    final afterDrop = controller.quickGroups().first.options;
+    expect(
+      [for (final opt in afterDrop) (opt.label, opt.count, opt.selected)],
+      [
+        (ConnectionRoute.direct.label, 1, false),
+        (ConnectionRoute.reject.label, 0, true),
+      ],
+    );
   });
 }

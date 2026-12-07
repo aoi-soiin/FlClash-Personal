@@ -1263,5 +1263,7 @@
   "routeEstablished": "Établie le",
   "routeDevice": "Appareil",
   "hideRouteInfo": "Masquer les informations de routage",
-  "showRouteInfo": "Afficher les informations de routage"
+  "showRouteInfo": "Afficher les informations de routage",
+  "connectionRoute": "Itinéraire",
+  "connectionRouteReject": "Bloqué"
 }

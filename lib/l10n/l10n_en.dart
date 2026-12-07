@@ -4373,4 +4373,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showRouteInfo => 'Show routing information';
+
+  @override
+  String get connectionRoute => 'Route';
+
+  @override
+  String get connectionRouteReject => 'Reject';
 }

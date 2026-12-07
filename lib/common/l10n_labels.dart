@@ -181,12 +181,24 @@ extension ConnectionEndReasonL10n on ConnectionEndReason {
   }
 }
 
+extension ConnectionRouteL10n on ConnectionRoute {
+  String get label {
+    final appLocalizations = currentAppLocalizations;
+    return switch (this) {
+      ConnectionRoute.direct => appLocalizations.direct,
+      ConnectionRoute.reject => appLocalizations.connectionRouteReject,
+      ConnectionRoute.proxy => appLocalizations.proxies,
+    };
+  }
+}
+
 extension RecordFacetKindL10n on RecordFacetKind {
   String? get title {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
       RecordFacetKind.network => appLocalizations.protocol,
       RecordFacetKind.rule => appLocalizations.rule,
+      RecordFacetKind.route => appLocalizations.connectionRoute,
       RecordFacetKind.level => appLocalizations.filter,
       RecordFacetKind.mitm ||
       RecordFacetKind.app ||

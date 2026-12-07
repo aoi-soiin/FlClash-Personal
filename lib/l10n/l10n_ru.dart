@@ -4370,4 +4370,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get showRouteInfo => 'Показать сведения о маршруте';
+
+  @override
+  String get connectionRoute => 'Маршрут';
+
+  @override
+  String get connectionRouteReject => 'Отклонено';
 }

@@ -4246,4 +4246,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get showRouteInfo => '라우팅 정보 표시';
+
+  @override
+  String get connectionRoute => '경로';
+
+  @override
+  String get connectionRouteReject => '차단';
 }

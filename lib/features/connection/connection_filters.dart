@@ -33,6 +33,29 @@ extension ConnectionStatusExt on ConnectionStatus {
   };
 }
 
+@immutable
+class QuickFilterOption {
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onToggle;
+
+  const QuickFilterOption({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onToggle,
+  });
+}
+
+@immutable
+class QuickFilterGroup {
+  final String title;
+  final List<QuickFilterOption> options;
+
+  const QuickFilterGroup({required this.title, required this.options});
+}
+
 /// A list's filters: one of [statuses], the first keeping all, values of the
 /// facets, and conditions; one field's widen each other, fields narrow.
 class ConditionFilterController<T extends Object, S extends Enum>
@@ -49,6 +72,11 @@ class ConditionFilterController<T extends Object, S extends Enum>
   final RecordField<T>? Function(RecordFacetKind kind)? _fieldOf;
   final Iterable<String> Function(RecordField<T> field, T item)?
   _suggestedValuesOf;
+  final List<QuickFilterGroup> Function(
+    ConditionFilterController<T, S> controller,
+    List<T> items,
+  )?
+  _quickGroupsOf;
   late S _status = statuses.first;
   var _conditions = <RecordCondition<T>>[];
   var _statusCounts = <S, int>{};
@@ -65,10 +93,16 @@ class ConditionFilterController<T extends Object, S extends Enum>
     required String Function() conditionTip,
     RecordField<T>? Function(RecordFacetKind kind)? fieldOf,
     Iterable<String> Function(RecordField<T> field, T item)? suggestedValuesOf,
+    List<QuickFilterGroup> Function(
+      ConditionFilterController<T, S> controller,
+      List<T> items,
+    )?
+    quickGroupsOf,
   }) : _statusHolds = statusHolds,
        _conditionTip = conditionTip,
        _fieldOf = fieldOf,
-       _suggestedValuesOf = suggestedValuesOf;
+       _suggestedValuesOf = suggestedValuesOf,
+       _quickGroupsOf = quickGroupsOf;
 
   bool statusHolds(S status, T item) => _statusHolds(status, item);
 
@@ -120,6 +154,191 @@ class ConditionFilterController<T extends Object, S extends Enum>
   void removeCondition(RecordCondition<T> condition) {
     _conditions = [..._conditions]..remove(condition);
     notifyListeners();
+  }
+
+  void toggleCondition(RecordCondition<T> condition) {
+    if (_conditions.contains(condition)) {
+      removeCondition(condition);
+    } else {
+      addCondition(condition);
+    }
+  }
+
+  List<QuickFilterGroup> quickGroups() {
+    final builder = _quickGroupsOf;
+    if (builder == null) {
+      return const [];
+    }
+    final items = [
+      for (final item in _offered())
+        if (statusHolds(_status, item)) item,
+    ];
+    return [
+      for (final group in builder(this, items))
+        if (group.options.isNotEmpty) group,
+    ];
+  }
+
+  QuickFilterGroup facetQuickGroup(
+    RecordFacetKind kind, {
+    required String title,
+    required List<T> items,
+    int? limit,
+    Iterable<String> Function(T item)? valuesOf,
+    bool Function(String value)? exclude,
+  }) {
+    final facet = facetOf(kind);
+    if (facet == null) {
+      return QuickFilterGroup(title: title, options: const []);
+    }
+    final field = fieldOf(kind);
+    final selected = <String>{
+      for (final filter in filters)
+        if (filter.kind == kind) filter.value,
+      if (field != null)
+        for (final condition in _conditions)
+          if (!condition.excludes &&
+              condition.field == field &&
+              condition.match == ConditionMatch.equals)
+            condition.value,
+    };
+    final counts = <String, int>{};
+    final reader = valuesOf ?? facet.valuesOf;
+    for (final item in items) {
+      for (final value in reader(item).toSet()) {
+        if (value.isEmpty) {
+          continue;
+        }
+        if (exclude != null && exclude(value) && !selected.contains(value)) {
+          continue;
+        }
+        counts[value] = (counts[value] ?? 0) + 1;
+      }
+    }
+    final values = _rankQuickValues(
+      counts: counts,
+      selected: selected,
+      order: facet.order,
+      labelOf: facet.label,
+      limit: limit,
+    );
+    return QuickFilterGroup(
+      title: title,
+      options: [
+        for (final value in values)
+          QuickFilterOption(
+            label: facet.label(value),
+            count: counts[value] ?? 0,
+            selected: selected.contains(value),
+            onToggle: () => _toggleFacetOrEquals(kind, field, value),
+          ),
+      ],
+    );
+  }
+
+  QuickFilterGroup fieldQuickGroup(
+    RecordField<T> field, {
+    required List<T> items,
+    int limit = 5,
+    bool Function(String value)? exclude,
+  }) {
+    final selected = <String>{
+      for (final condition in _conditions)
+        if (!condition.excludes &&
+            condition.field == field &&
+            condition.match == ConditionMatch.equals)
+          condition.value,
+    };
+    final counts = <String, int>{};
+    for (final item in items) {
+      for (final value in suggestedValuesOf(field, item).toSet()) {
+        if (value.isEmpty) {
+          continue;
+        }
+        if (exclude != null && exclude(value) && !selected.contains(value)) {
+          continue;
+        }
+        counts[value] = (counts[value] ?? 0) + 1;
+      }
+    }
+    final values = _rankQuickValues(
+      counts: counts,
+      selected: selected,
+      order: const [],
+      labelOf: (value) => value,
+      limit: limit,
+    );
+    return QuickFilterGroup(
+      title: field.label,
+      options: [
+        for (final value in values)
+          QuickFilterOption(
+            label: value,
+            count: counts[value] ?? 0,
+            selected: selected.contains(value),
+            onToggle: () => toggleCondition(
+              RecordCondition(field, value, match: ConditionMatch.equals),
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _toggleFacetOrEquals(
+    RecordFacetKind kind,
+    RecordField<T>? field,
+    String value,
+  ) {
+    final filter = RecordFilter(kind, value);
+    final equals = field == null
+        ? null
+        : RecordCondition(field, value, match: ConditionMatch.equals);
+    final hasFilter = filters.contains(filter);
+    final hasEquals = equals != null && _conditions.contains(equals);
+    if (hasFilter || hasEquals) {
+      if (hasFilter) {
+        remove(filter);
+      }
+      if (hasEquals) {
+        removeCondition(equals);
+      }
+      return;
+    }
+    add(filter);
+  }
+
+  static List<String> _rankQuickValues({
+    required Map<String, int> counts,
+    required Set<String> selected,
+    required List<String> order,
+    required String Function(String value) labelOf,
+    required int? limit,
+  }) {
+    final present = counts.keys.toList();
+    int compare(String a, String b) {
+      if (order.isNotEmpty) {
+        final rankA = order.indexOf(a);
+        final rankB = order.indexOf(b);
+        final orderedA = rankA < 0 ? order.length : rankA;
+        final orderedB = rankB < 0 ? order.length : rankB;
+        if (orderedA != orderedB) {
+          return orderedA - orderedB;
+        }
+      }
+      final byCount = (counts[b] ?? 0) - (counts[a] ?? 0);
+      if (byCount != 0) {
+        return byCount;
+      }
+      return labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase());
+    }
+
+    present.sort(compare);
+    final kept = limit == null ? present : present.take(limit).toList();
+    final merged = {...kept, ...selected}.toList();
+    if (order.isNotEmpty) {
+      merged.sort(compare);
+    }
+    return merged;
   }
 
   void replace(Object previous, RecordCondition<T> next) {
@@ -299,6 +518,11 @@ class ConditionFilterController<T extends Object, S extends Enum>
 typedef ConnectionFilterController =
     ConditionFilterController<TrackerInfo, ConnectionStatus>;
 
+bool _isBuiltinRouteTerminal(String value) {
+  final upper = value.toUpperCase();
+  return upper == 'DIRECT' || upper == 'REJECT' || upper == 'REJECT-DROP';
+}
+
 ConnectionFilterController connectionFilters() => ConditionFilterController(
   facets: trackerInfoFacets,
   statuses: ConnectionStatus.values,
@@ -323,6 +547,33 @@ ConnectionFilterController connectionFilters() => ConditionFilterController(
     ConnectionField.ip => [item.metadata.destinationIP],
     _ => field.valuesOf(item),
   },
+  quickGroupsOf: (controller, items) => [
+    controller.facetQuickGroup(
+      RecordFacetKind.route,
+      title: currentAppLocalizations.connectionRoute,
+      items: items,
+    ),
+    controller.facetQuickGroup(
+      RecordFacetKind.app,
+      title: ConnectionField.app.label,
+      items: items,
+      limit: 6,
+    ),
+    controller.facetQuickGroup(
+      RecordFacetKind.proxy,
+      title: ConnectionField.exit.label,
+      items: items,
+      limit: 5,
+      valuesOf: (item) => [?item.chains.firstOrNull],
+      exclude: _isBuiltinRouteTerminal,
+    ),
+    controller.facetQuickGroup(
+      RecordFacetKind.network,
+      title: ConnectionField.net.label,
+      items: items,
+      limit: 4,
+    ),
+  ],
 );
 
 extension ConnectionFilters on ConnectionFilterController {
