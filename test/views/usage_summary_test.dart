@@ -1,6 +1,7 @@
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
+import 'package:fl_clash/ui/percent_ring.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/usage/usage_summary.dart';
 import 'package:flutter/widgets.dart';
@@ -53,6 +54,80 @@ void _expectHeader(WidgetTester tester, String first, String second) {
 void main() {
   setUpAll(initializeDateFormatting);
 
+  testWidgets('nonempty day, week and month bars paint both traffic segments', (
+    tester,
+  ) async {
+    for (final period in UsagePeriod.values) {
+      final range = UsageRange(period, 0, DateTime(2026, 12, 16));
+      await tester.pumpWidget(
+        TestApp(
+          child: Center(
+            child: SizedBox(
+              width: 288,
+              child: UsageBars(
+                key: ValueKey(period),
+                range: range,
+                bars: [
+                  const UsageSum(proxyDown: 30, directUp: 70),
+                  for (var i = 1; i < range.barCount; i++) const UsageSum(),
+                ],
+                selected: null,
+                height: 120,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final fills = find.descendant(
+        of: find.byType(UsageBar).first,
+        matching: find.byType(ColoredBox),
+      );
+      expect(tester.getSize(fills.first).width, greaterThan(0));
+      expect(tester.getSize(fills.first).height, 120);
+      expect(tester.getSize(fills.last).height, closeTo(36, 0.01));
+      expect(
+        tester.getSize(fills.last).width,
+        tester.getSize(fills.first).width,
+      );
+    }
+  });
+
+  testWidgets('digits roll and the ring retargets during a period change', (
+    tester,
+  ) async {
+    Future<void> show(UsageSum sum) => tester.pumpWidget(
+      TestApp(
+        child: Center(
+          child: SizedBox(width: 260, child: UsageFigures(sum: sum)),
+        ),
+      ),
+    );
+    double fraction() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<PercentRingPainter>()
+        .single
+        .value;
+    await show(const UsageSum(directDown: 1024));
+    await tester.pumpAndSettle();
+    await show(const UsageSum(proxyDown: 1048576));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(fraction(), inExclusiveRange(0, 1));
+    expect(
+      find.descendant(
+        of: find.byType(UsageFigures),
+        matching: find.byType(FractionalTranslation),
+      ),
+      findsWidgets,
+    );
+    await show(const UsageSum(proxyDown: 1024, directDown: 3072));
+    await tester.pumpAndSettle();
+    expect(fraction(), 0.25);
+    expect(find.text('25%'), findsOneWidget);
+    expect(find.text('4 KB'), findsWidgets);
+  });
+
   testWidgets('the ring distinguishes no traffic from direct-only traffic', (
     tester,
   ) async {
@@ -72,6 +147,7 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
       expect(find.text(value), findsOneWidget);
       expect(
         find.text('Proxy'),

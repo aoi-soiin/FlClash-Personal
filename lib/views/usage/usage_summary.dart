@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/percent_ring.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -87,25 +88,32 @@ class UsageFigures extends StatelessWidget {
     required this.sum,
     this.caption,
     this.style = AppTextStyle.largeTitle,
+    this.unitStyle,
     this.ringSize = 76,
   });
 
   final UsageSum sum;
   final String? caption;
   final AppTextStyle style;
+  final TextStyle? unitStyle;
   final double ringSize;
 
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final total = sum.total.traffic;
     final secondary = _secondary(context);
     final caption = this.caption;
+    final resolvedUnitStyle =
+        unitStyle ??
+        AppTextStyle.subheadline
+            .of(context)
+            .copyWith(color: context.colorScheme.onSurfaceVariant);
     return Row(
       spacing: 16,
       children: [
         Expanded(
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
@@ -116,46 +124,48 @@ class UsageFigures extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: secondary,
                 ),
-              Text.rich(
-                TextSpan(
-                  text: total.value,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: RollingFigure(
+                  value: sum.total,
+                  label: dashboardTraffic(sum.total),
                   style: DashboardText.figure(context, style),
+                  unitStyle: resolvedUnitStyle,
+                ),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 12,
                   children: [
-                    TextSpan(
-                      text: ' ${total.unit}',
-                      style: AppTextStyle.subheadline
-                          .of(context)
-                          .copyWith(
-                            color: context.colorScheme.onSurfaceVariant,
-                          ),
-                    ),
+                    for (final (glyph, label, value) in [
+                      (AppGlyphs.arrowDown, l.download, sum.down),
+                      (AppGlyphs.arrowUp, l.upload, sum.up),
+                    ])
+                      Semantics(
+                        label: label,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 3,
+                          children: [
+                            GlyphIcon(
+                              glyph,
+                              size: footnoteGlyphSize,
+                              color: secondary.color,
+                            ),
+                            RollingFigure(
+                              value: value,
+                              label: dashboardTraffic(value),
+                              style: secondary,
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
-                maxLines: 1,
-              ),
-              Wrap(
-                spacing: 12,
-                children: [
-                  for (final (glyph, label, value) in [
-                    (AppGlyphs.arrowDown, l.download, sum.down),
-                    (AppGlyphs.arrowUp, l.upload, sum.up),
-                  ])
-                    Semantics(
-                      label: label,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 3,
-                        children: [
-                          GlyphIcon(
-                            glyph,
-                            size: footnoteGlyphSize,
-                            color: secondary.color,
-                          ),
-                          Text(dashboardTraffic(value), style: secondary),
-                        ],
-                      ),
-                    ),
-                ],
               ),
             ],
           ),
@@ -186,6 +196,7 @@ class UsageSplit extends StatelessWidget {
               dot: color,
               label: label,
               figure: dashboardTraffic(value),
+              animatedValue: value,
             ),
           ),
       ],
@@ -300,25 +311,31 @@ class UsageBar extends StatelessWidget {
     final lower = sum.proxy == 0
         ? 0.0
         : math.min(total, math.max(2.0, total * sum.proxy / sum.total));
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 420);
     return Align(
       alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: ClipRSuperellipse(
           clipper: const _BarClipper(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ColoredBox(
-                color: direct,
-                child: SizedBox(height: total - lower),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: total),
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            builder: (context, extent, child) =>
+                SizedBox(width: double.infinity, height: extent, child: child),
+            child: ColoredBox(
+              color: direct,
+              child: AnimatedFractionallySizedBox(
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.bottomCenter,
+                heightFactor: total == 0 ? 0 : lower / total,
+                child: ColoredBox(color: proxy),
               ),
-              ColoredBox(
-                color: proxy,
-                child: SizedBox(height: lower),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -326,7 +343,6 @@ class UsageBar extends StatelessWidget {
   }
 }
 
-/// Rounds a bar by its width, so a thin one and a wide one keep one shape.
 class _BarClipper extends CustomClipper<RSuperellipse> {
   const _BarClipper();
 
@@ -534,13 +550,23 @@ class _Chart extends StatelessWidget {
             ],
           ),
         ),
-        UsageBars(
-          range: range,
-          bars: bars,
-          selected: selected,
-          onSelect: onSelect,
-          height: wide ? _wideBarsHeight : 132,
-          wide: wide,
+        TweenAnimationBuilder<double>(
+          key: ValueKey(bars.length),
+          tween: Tween(begin: 0.94, end: 1),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          builder: (context, scale, child) =>
+              Transform.scale(scaleX: scale, child: child),
+          child: UsageBars(
+            range: range,
+            bars: bars,
+            selected: selected,
+            onSelect: onSelect,
+            height: wide ? _wideBarsHeight : 132,
+            wide: wide,
+          ),
         ),
         const SizedBox(height: 6),
         Row(
@@ -616,12 +642,20 @@ class _UsageRing extends StatelessWidget {
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: size,
-        child: CustomPaint(
-          painter: PercentRingPainter(
-            value: percent / 100,
-            strokeScale: 1.12,
-            on: context.colorScheme.primary,
-            off: empty ? colors.track : colors.series2,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: percent / 100),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 460),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) => CustomPaint(
+            painter: PercentRingPainter(
+              value: value,
+              strokeScale: 1.12,
+              on: context.colorScheme.primary,
+              off: empty ? colors.track : colors.series2,
+            ),
+            child: child,
           ),
           child: Padding(
             padding: EdgeInsets.all(size * 0.22),
@@ -630,8 +664,9 @@ class _UsageRing extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    empty ? '—' : '$percent%',
+                  RollingFigure(
+                    value: percent,
+                    label: empty ? '—' : '$percent%',
                     style: AppTextStyle.headline
                         .of(context, emphasized: true)
                         .toTabular,

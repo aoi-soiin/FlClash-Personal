@@ -35,11 +35,11 @@ class DashboardColors {
         card,
       ),
       ok: colorScheme.success,
-      okFill: colorScheme.successFill,
-      onOkFill: colorScheme.onSuccessFill,
+      okFill: colorScheme.successContainer,
+      onOkFill: colorScheme.onSuccessContainer,
       warn: colorScheme.warning,
-      warnFill: colorScheme.warningFill,
-      onWarnFill: colorScheme.onWarningFill,
+      warnFill: colorScheme.warningContainer,
+      onWarnFill: colorScheme.onWarningContainer,
     );
   }
 

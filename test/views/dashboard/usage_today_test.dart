@@ -1,8 +1,11 @@
 import 'package:drift/native.dart';
 import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/percent_ring.dart';
+import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/usage_today.dart';
@@ -49,12 +52,15 @@ Future<void> _pumpCard(
   WidgetTester tester, {
   bool recording = true,
   double width = 380,
+  LiquidGlassQuality? glass,
+  Locale locale = const Locale('en'),
   double? height,
   DashboardDensity density = DashboardDensity.mobile,
 }) async {
   await tester.pumpWidget(
     TestApp(
-      locale: const Locale('en'),
+      locale: locale,
+      liquidGlass: glass,
       overrides: [
         appSettingProvider.overrideWithBuild(
           (_, _) => AppSettingProps(trafficStatistics: recording),
@@ -86,9 +92,64 @@ Future<void> _close(WidgetTester tester) async {
 }
 
 void main() {
+  const android = bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
   setUp(() {
     usageDatabase = UsageDatabase(NativeDatabase.memory());
   });
+
+  if (android) {
+    for (final glass in [
+      LiquidGlassQuality.standard,
+      LiquidGlassQuality.ultra,
+    ]) {
+      testWidgets('compact $glass picker keeps three separate touch targets', (
+        tester,
+      ) async {
+        await _pumpCard(
+          tester,
+          width: 320,
+          glass: glass,
+          locale: const Locale('zh'),
+        );
+        await _until(tester, () => _shows(find.byType(UsageFigures)));
+        final picker = find.byType(UsagePeriodPicker);
+        final track = tester.getRect(picker);
+        expect(track.width, greaterThanOrEqualTo(120));
+        final ring = tester.getRect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint && widget.painter is PercentRingPainter,
+          ),
+        );
+        expect(ring.width, 84);
+        expect(ring.center.dx, closeTo(track.center.dx, 0.1));
+        final day = tester.getRect(find.text('\u4eca\u5929'));
+        final week = tester.getRect(find.text('\u672c\u5468'));
+        final month = tester.getRect(find.text('\u672c\u6708'));
+        expect(day.right, lessThan(week.left));
+        expect(week.right, lessThan(month.left));
+        for (final (position, period) in [
+          (week.center, UsagePeriod.week),
+          (month.center, UsagePeriod.month),
+          (day.center, UsagePeriod.day),
+        ]) {
+          await tester.tapAt(position);
+          await tester.pumpAndSettle();
+          expect(tester.widget<UsagePeriodPicker>(picker).value, period);
+          expect(tester.getRect(picker), track);
+          expect(find.byType(UsageView), findsNothing);
+        }
+        await tester.dragFrom(day.center, month.center - day.center);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<UsagePeriodPicker>(picker).value,
+          UsagePeriod.month,
+        );
+        expect(find.byType(UsageView), findsNothing);
+        await _close(tester);
+      });
+    }
+  }
 
   testWidgets('the card shows today alone and follows new writes', (
     tester,
@@ -106,20 +167,43 @@ void main() {
     await _pumpCard(tester);
     await _until(tester, () => _shows(find.text('4 KB')));
 
-    expect(find.textContaining('Proxy'), findsNothing);
-    expect(find.byType(UsageBar), findsNWidgets(7));
-    final totalRect = tester.getRect(find.text('4 KB'));
-    final todayRect = tester.getRect(find.text('Today'));
-    final firstBarRect = tester.getRect(find.byType(UsageBar).first);
-    expect(todayRect.top, greaterThanOrEqualTo(totalRect.bottom));
-    expect(firstBarRect.left, greaterThanOrEqualTo(totalRect.right));
+    if (android) {
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.byType(UsageBar), findsNothing);
+    } else {
+      expect(find.textContaining('Proxy'), findsNothing);
+      expect(find.byType(UsageBar), findsNWidgets(7));
+      final totalRect = tester.getRect(find.text('4 KB'));
+      final todayRect = tester.getRect(find.text('Today'));
+      final firstBarRect = tester.getRect(find.byType(UsageBar).first);
+      expect(todayRect.top, greaterThanOrEqualTo(totalRect.bottom));
+      expect(firstBarRect.left, greaterThanOrEqualTo(totalRect.right));
+    }
 
     await tester.runAsync(
       () => usageDatabase.ingest(2, [_sample(noon, up: 2048)]),
     );
     await _until(tester, () => _shows(find.text('7 KB')));
 
-    expect(find.textContaining('Proxy'), findsNothing);
+    if (android) {
+      expect(find.text('71%'), findsOneWidget);
+      await tester.tap(find.text('This week'));
+      await tester.pumpAndSettle();
+      expect(find.byType(UsageView), findsNothing);
+      await tester.tap(find.byType(DashboardCardHeader));
+      await _until(
+        tester,
+        () => _shows(
+          find.descendant(
+            of: find.byType(UsageView),
+            matching: find.text('This week'),
+          ),
+        ),
+      );
+    } else {
+      expect(find.textContaining('Proxy'), findsNothing);
+    }
 
     await _close(tester);
   });
@@ -129,7 +213,7 @@ void main() {
     await _until(tester, () => _shows(find.text('0 B')));
 
     expect(find.text('Today'), findsOneWidget);
-    expect(find.byType(UsageBar), findsNWidgets(7));
+    expect(find.byType(UsageBar), android ? findsNothing : findsNWidgets(7));
     expect(tester.takeException(), isNull);
 
     await _close(tester);

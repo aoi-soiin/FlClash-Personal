@@ -5,7 +5,6 @@ import 'package:fl_clash/core/service_probe.dart'
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
-import 'package:fl_clash/features/ip_quality/labels.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
@@ -14,6 +13,7 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
+import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/status_card.dart';
 import 'package:fl_clash/views/dashboard/widgets/su_access_glow.dart';
@@ -354,7 +354,7 @@ void main() {
           reports: [_clean.copyWith(proxy: true)],
         ),
         'Normal',
-        DashboardChipTone.warn,
+        DashboardChipTone.idle,
       ),
       (
         _residential.copyWith(reports: [_clean.copyWith(tor: true)]),
@@ -362,9 +362,7 @@ void main() {
         DashboardChipTone.error,
       ),
     ]) {
-      testWidgets('fills its chip for $label as the details do', (
-        tester,
-      ) async {
+      testWidgets('uses a soft dashboard chip for $label', (tester) async {
         await tester.pumpWidget(_app((_, _) async => quality));
         await tester.pump();
 
@@ -376,10 +374,12 @@ void main() {
               .ancestor(of: find.text(label), matching: find.byType(Container))
               .first,
         );
-        expect(
-          (pill.decoration! as ShapeDecoration).color,
-          quality.level!.fill(context),
-        );
+        expect((pill.decoration! as ShapeDecoration).color, switch (tone) {
+          DashboardChipTone.ok => context.colorScheme.successContainer,
+          DashboardChipTone.idle => DashboardColors.of(context).tone,
+          DashboardChipTone.error => context.colorScheme.errorContainer,
+          DashboardChipTone.warn => context.colorScheme.warningContainer,
+        });
       });
     }
 

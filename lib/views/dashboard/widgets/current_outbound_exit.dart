@@ -253,7 +253,7 @@ class _QualityChip extends StatelessWidget {
         label: level.shortLabel(context),
         tone: switch (level) {
           IpQualityLevel.good => DashboardChipTone.ok,
-          IpQualityLevel.normal => DashboardChipTone.warn,
+          IpQualityLevel.normal => DashboardChipTone.idle,
           IpQualityLevel.risky => DashboardChipTone.error,
         },
         large: large,

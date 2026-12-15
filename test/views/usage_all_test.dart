@@ -101,6 +101,8 @@ Future<void> _close(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+const _android = bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
+
 void main() {
   setUp(() {
     usageDatabase = UsageDatabase(NativeDatabase.memory());
@@ -116,9 +118,9 @@ void main() {
       ]),
     );
     await _pump(tester);
-    await _until(tester, () => _shows(find.text('All domains')));
+    if (!_android) await _until(tester, () => _shows(find.text('All domains')));
 
-    expect(find.text('7'), findsNWidgets(2));
+    expect(find.text('7'), findsNWidgets(_android ? 1 : 2));
     expect(find.text('All nodes'), findsNothing);
 
     await tester.tap(find.text('All apps'));
@@ -157,6 +159,7 @@ void main() {
       ]),
     );
     await _pump(tester);
+    if (_android) await tester.tap(find.text('Domains'));
     await _until(tester, () => _shows(find.text('All domains')));
     await _openAll(tester, find.text('All domains'), 'Domains');
     await _until(tester, () => _shows(find.text('app0.example')));
@@ -198,8 +201,6 @@ void main() {
         ).overrideWithValue(const AsyncData('Post')),
       ],
     );
-    await _until(tester, () => _shows(find.text('All nodes')));
-
     await _openAll(tester, find.text('All apps'), 'Apps');
     await _search(tester, 'post');
     await _until(
@@ -209,6 +210,8 @@ void main() {
 
     Navigator.of(tester.element(find.byType(UsageAllView))).pop();
     await _until(tester, () => !_shows(find.byType(UsageAllView)));
+    if (_android) await tester.tap(find.text('Nodes'));
+    await _until(tester, () => _shows(find.text('All nodes')));
     await _openAll(tester, find.text('All nodes'), 'Nodes');
     await _search(tester, 'dire');
     await _until(
@@ -230,6 +233,7 @@ void main() {
       ]),
     );
     await _pump(tester, locale: const Locale('zh'), entry: '全部应用');
+    if (_android) await tester.tap(find.text('节点'));
     await _until(tester, () => _shows(find.text('全部节点')));
 
     await _openAll(tester, find.text('全部节点'), '节点');
@@ -256,6 +260,7 @@ void main() {
       ]),
     );
     await _pump(tester);
+    if (_android) await tester.tap(find.text('Domains'));
     await _until(tester, () => _shows(find.text('All domains')));
     await _openAll(tester, find.text('All domains'), 'Domains');
     await _until(tester, () => _shows(find.text('app0.example')));

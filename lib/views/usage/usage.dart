@@ -19,6 +19,9 @@ import 'usage_all.dart';
 import 'usage_detail.dart';
 import 'usage_summary.dart';
 
+bool get _androidStyle =>
+    system.isAndroid || const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
+
 const _dimensions = [
   UsageDimension.app,
   UsageDimension.domain,
@@ -31,7 +34,7 @@ typedef _Shown = ({
   int from,
   int to,
   List<UsageSum> bars,
-  List<UsageTop> tops,
+  Map<UsageDimension, UsageTop> tops,
 });
 
 void showUsageSheet(BuildContext context) {
@@ -42,6 +45,47 @@ void turnOnUsage(WidgetRef ref) {
   ref
       .read(appSettingProvider.notifier)
       .update((state) => state.copyWith(trafficStatistics: true));
+}
+
+class UsagePeriodPicker extends StatelessWidget {
+  const UsagePeriodPicker({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.compact = false,
+  });
+
+  final UsagePeriod value;
+  final ValueChanged<UsagePeriod> onChanged;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final segments = [
+      (UsagePeriod.day, compact ? l.usageToday : l.usageDay),
+      (UsagePeriod.week, compact ? l.usageThisWeek : l.usageWeek),
+      (UsagePeriod.month, compact ? l.usageThisMonth : l.usageMonth),
+    ];
+    return compact || _androidStyle
+        ? GlassSegmentedSlider<UsagePeriod>(
+            height: compact ? 34 : viewSwitcherHeight,
+            labelStyle: compact
+                ? AppTextStyle.footnote.of(context, emphasized: true)
+                : null,
+            options: [
+              for (final (value, label) in segments)
+                GlassSegmentedOption(value: value, label: label),
+            ],
+            value: value,
+            onChanged: onChanged,
+          )
+        : SegmentedControl<UsagePeriod>(
+            segments: segments,
+            value: value,
+            onChanged: onChanged,
+          );
+  }
 }
 
 class UsageView extends ConsumerStatefulWidget {
@@ -58,6 +102,7 @@ class _UsageViewState extends ConsumerState<UsageView>
 
   late final ScrollController _controller;
   late var _period = ref.read(appSettingProvider).usagePeriod;
+  var _dimension = UsageDimension.app;
   var _offset = 0;
   var _today = _currentDay();
   int? _selected;
@@ -120,21 +165,23 @@ class _UsageViewState extends ConsumerState<UsageView>
     final from = day ?? range.from;
     final to = day ?? range.to;
     final bars = ref.watch(usageBarsProvider(range)).value;
-    final tops = [
+    final tops = {
       for (final dimension in _dimensions)
-        ref.watch(usageTopProvider(dimension, from, to)),
-    ];
-    if (bars != null && tops.every((top) => top.hasValue || top.hasError)) {
+        dimension: ref.watch(usageTopProvider(dimension, from, to)),
+    };
+    if (bars != null &&
+        tops.values.every((top) => top.hasValue || top.hasError)) {
       _shown = (
         range: range,
         selected: _selected,
         from: from,
         to: to,
         bars: bars,
-        tops: [
-          for (final top in tops)
-            top.value ?? (rows: const <UsageRank>[], count: 0),
-        ],
+        tops: {
+          for (final entry in tops.entries)
+            entry.key:
+                entry.value.value ?? (rows: const <UsageRank>[], count: 0),
+        },
       );
     }
     return _shown;
@@ -154,41 +201,56 @@ class _UsageViewState extends ConsumerState<UsageView>
         (selected == null
             ? usageRangeTitle(context, range)
             : usageBarName(context, range, selected));
-    final periods = SegmentedControl<UsagePeriod>(
-      segments: [
-        (UsagePeriod.day, l.usageDay),
-        (UsagePeriod.week, l.usageWeek),
-        (UsagePeriod.month, l.usageMonth),
-      ],
-      value: _period,
-      onChanged: (period) {
-        _show(period, 0);
-        ref
-            .read(appSettingProvider.notifier)
-            .update((state) => state.copyWith(usagePeriod: period));
-      },
-    );
+    void changePeriod(UsagePeriod period) {
+      _show(period, 0);
+      ref
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(usagePeriod: period));
+    }
+
+    final periods = UsagePeriodPicker(value: _period, onChanged: changePeriod);
     final sections = [
-      for (final (index, dimension) in _dimensions.indexed)
-        _Ranking(
-          dimension: dimension,
-          top: tops[index],
-          note: note,
-          scope: scope,
-          range: range,
-          from: from,
-          to: to,
-        ),
+      for (final entry in tops.entries)
+        if (!_androidStyle || entry.key == _dimension)
+          _Ranking(
+            key: ValueKey(entry.key),
+            dimension: entry.key,
+            top: entry.value,
+            note: note,
+            scope: scope,
+            range: range,
+            from: from,
+            to: to,
+          ),
     ];
     return [
       if (!recording) ...const [_OffNotice(), SizedBox(height: 12)],
-      if (wide)
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: SizedBox(width: _periodsWidth, child: periods),
-        )
-      else
-        periods,
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SizedBox(
+          width: wide ? _periodsWidth : double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              periods,
+              if (_androidStyle)
+                GlassSegmentedSlider<UsageDimension>(
+                  height: viewSwitcherHeight,
+                  value: _dimension,
+                  options: [
+                    for (final dimension in _dimensions)
+                      GlassSegmentedOption(
+                        value: dimension,
+                        label: usageDimensionTitle(context, dimension),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _dimension = value),
+                ),
+            ],
+          ),
+        ),
+      ),
       const SizedBox(height: 12),
       UsageSummary(
         range: range,
@@ -199,7 +261,8 @@ class _UsageViewState extends ConsumerState<UsageView>
         onOlder: () => _show(_period, _offset + 1),
         onNewer: _offset == 0 ? null : () => _show(_period, _offset - 1),
       ),
-      if (wide)
+      if (_androidStyle) const SizedBox(height: 16),
+      if (wide && !_androidStyle)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 16,
@@ -283,6 +346,7 @@ class _OffNotice extends ConsumerWidget {
 
 class _Ranking extends StatelessWidget {
   const _Ranking({
+    super.key,
     required this.dimension,
     required this.top,
     required this.note,
@@ -311,12 +375,18 @@ class _Ranking extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListHeader(
-          title: usageDimensionTitle(context, dimension),
-          trailing: note == null
-              ? null
-              : Text(note, style: context.listCaptionStyle),
-        ),
+        if (_androidStyle && note != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(note, style: context.listCaptionStyle),
+          )
+        else if (!_androidStyle)
+          ListHeader(
+            title: usageDimensionTitle(context, dimension),
+            trailing: note == null
+                ? null
+                : Text(note, style: context.listCaptionStyle),
+          ),
         generateGroup([
           for (final row in rows)
             MemoBuilder(
@@ -453,15 +523,56 @@ class UsageRankRow extends ConsumerWidget {
       ),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 7),
-        child: ClipRSuperellipse(
-          borderRadius: AppRadius.full,
-          child: SizedBox(
-            height: 4,
+        child: _RankBar(
+          key: ValueKey((dimension, rank.name)),
+          total: total,
+          direct: dimension == UsageDimension.app ? rank.direct : 0,
+          largest: largest,
+        ),
+      ),
+    );
+  }
+}
+
+class _RankBar extends StatelessWidget {
+  const _RankBar({
+    super.key,
+    required this.total,
+    required this.direct,
+    required this.largest,
+  });
+
+  final int total;
+  final int direct;
+  final int largest;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 380);
+    final colors = DashboardColors.of(context);
+    final fraction = total == 0 ? 0.0 : (total / largest).clamp(0.02, 1.0);
+    final proxy = total == 0 ? 0.0 : (total - direct) / total;
+    return ClipRSuperellipse(
+      borderRadius: AppRadius.full,
+      child: SizedBox(
+        width: double.infinity,
+        height: 4,
+        child: ColoredBox(
+          color: SurfaceLevel.inset.colorOf(context.colorScheme),
+          child: AnimatedFractionallySizedBox(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: fraction,
             child: ColoredBox(
-              color: SurfaceLevel.inset.colorOf(context.colorScheme),
-              child: FractionallySizedBox(
+              color: colors.series2,
+              child: AnimatedFractionallySizedBox(
+                duration: duration,
+                curve: Curves.easeOutCubic,
                 alignment: AlignmentDirectional.centerStart,
-                widthFactor: (total / largest).clamp(0.02, 1),
+                widthFactor: proxy,
                 child: ColoredBox(color: context.colorScheme.primary),
               ),
             ),

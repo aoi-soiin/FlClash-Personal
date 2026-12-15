@@ -60,6 +60,14 @@ class _CountingUsageAction extends UsageAction {
   Future<void> collect() async => collects++;
 }
 
+const _android = bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
+
+Future<void> _selectRanking(WidgetTester tester, String label) async {
+  await _until(tester, () => _shows(find.text(label)));
+  await tester.tap(find.text(label));
+  await _settle(tester);
+}
+
 void main() {
   setUp(() {
     usageDatabase = UsageDatabase(NativeDatabase.memory());
@@ -171,7 +179,12 @@ void main() {
                 yield (
                   rows: [
                     for (var i = 0; i < 5; i++)
-                      (name: '${args.$1.name}$i', up: 100, down: 100),
+                      (
+                        name: '${args.$1.name}$i',
+                        up: 100,
+                        down: 100,
+                        direct: 0,
+                      ),
                   ],
                   count: 5,
                 );
@@ -196,7 +209,7 @@ void main() {
         expect(summary, findsOneWidget);
         final rows = find.byType(UsageRankRow, skipOffstage: false);
         final initial = rows.evaluate().toSet();
-        expect(initial.length, visible);
+        expect(initial.length, _android && visible > 0 ? 5 : visible);
         if (visible == 5) {
           expect(
             tester.widgetList<UsageRankRow>(rows).map((row) => row.dimension),
@@ -214,7 +227,7 @@ void main() {
         expect(rows.evaluate().toSet(), containsAll(initial));
         expect(rebuilds, 0);
         expect(tester.getRect(summary), chart);
-        expect(rows, findsNWidgets(settled));
+        expect(rows, findsNWidgets(_android ? 5 : settled));
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(seconds: 1));
@@ -246,7 +259,18 @@ void main() {
     expect(find.text('4 KB'), findsWidgets);
     expect(find.text('50%'), findsOneWidget);
     expect(find.text('browser'), findsOneWidget);
+    if (_android) {
+      expect(find.text('mail.example'), findsNothing);
+      await _selectRanking(tester, 'Domains');
+      expect(find.text('browser'), findsNothing);
+    }
     expect(find.text('mail.example'), findsOneWidget);
+    if (_android) {
+      await _selectRanking(tester, 'Nodes');
+      expect(find.text('HK'), findsOneWidget);
+      expect(find.text('mail.example'), findsNothing);
+      await _selectRanking(tester, 'Apps');
+    }
     expect(find.text('Direct'), findsWidgets);
 
     await tester.tap(find.text('Week'));
@@ -334,6 +358,12 @@ void main() {
           child: const UsageView(),
         ),
       );
+      if (_android && row == 'HK') {
+        await _selectRanking(tester, 'Nodes');
+      }
+      if (_android && row == 'browser.example') {
+        await _selectRanking(tester, 'Domains');
+      }
       await _until(tester, () => _shows(find.text(row)));
       expect(
         tester.widget<UsageFigures>(find.byType(UsageFigures)).ringSize,
@@ -402,6 +432,7 @@ void main() {
     );
     await _until(tester, () => _shows(find.text('Month')));
     await tester.tap(find.text('Month'));
+    if (_android) await _selectRanking(tester, 'Domains');
     await _until(tester, () => _shows(find.text('old.example')));
     expect(find.text('browser.example'), findsOneWidget);
 
@@ -411,10 +442,11 @@ void main() {
     await _until(
       tester,
       () =>
-          _shows(find.text('browser')) &&
+          (_android || _shows(find.text('browser'))) &&
           _shows(find.text('browser.example')) &&
           !_shows(find.text('old.example')),
     );
+    if (_android) await _selectRanking(tester, 'Apps');
     await tester.tap(find.text('browser'));
     final sheet = find.byType(UsageDetailSheet);
     Finder inSheet(String text) =>
@@ -462,7 +494,10 @@ void main() {
         child: const UsageView(),
       ),
     );
-    await _until(tester, () => _shows(find.text('early.example')));
+    await _until(
+      tester,
+      () => _shows(find.text(_android ? 'browser' : 'early.example')),
+    );
     await tester.tap(
       find.bySemanticsLabel(
         RegExp('^${DateFormat.MMMd('en').format(noon)} 12:00'),
@@ -530,10 +565,12 @@ void main() {
         'app browser',
         'app mail',
         'app chat',
-        'domain browser.example',
-        'domain mail.example',
-        'domain chat.example',
-        'node HK',
+        if (!_android) ...[
+          'domain browser.example',
+          'domain mail.example',
+          'domain chat.example',
+          'node HK',
+        ],
       };
       await _until(
         tester,
@@ -569,6 +606,7 @@ void main() {
           rows[key]?.rank.up == before[key]!.rank.up + 1;
       await _until(tester, () {
         final rows = underneath();
+        if (_android) return grew(rows, 'app mail');
         return rows.containsKey('node JP') &&
             grew(rows, 'app mail') &&
             grew(rows, 'domain mail.example');
@@ -576,13 +614,15 @@ void main() {
 
       final after = underneath();
       expect(after.keys, containsAll(before.keys));
-      expect(after.keys.toSet().difference(before.keys.toSet()), {'node JP'});
+      expect(after.keys.toSet().difference(before.keys.toSet()), {
+        if (!_android) 'node JP',
+      });
       expect(
         {
           for (final key in before.keys)
             if (!identical(before[key], after[key])) key,
         },
-        {'app mail', 'domain mail.example'},
+        {'app mail', if (!_android) 'domain mail.example'},
       );
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -614,7 +654,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('browser'), findsOneWidget);
-    expect(find.text('browser.example'), findsOneWidget);
+    expect(
+      find.text('browser.example'),
+      _android ? findsNothing : findsOneWidget,
+    );
     await _until(tester, () => _shows(find.text('This week')));
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -689,6 +732,7 @@ void main() {
         child: const UsageView(),
       ),
     );
+    if (_android) await _selectRanking(tester, 'Domains');
     await _until(tester, () => _shows(find.text('Other')));
     await tester.tap(find.text('Other'));
     await _settle(tester);

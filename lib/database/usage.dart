@@ -96,7 +96,7 @@ class UsageSum {
 
 enum UsageDimension { app, domain, host, node }
 
-typedef UsageRank = ({String name, int up, int down});
+typedef UsageRank = ({String name, int up, int down, int direct});
 
 typedef UsageItem = ({UsageDimension dimension, String name});
 
@@ -304,8 +304,11 @@ class UsageDatabase extends _$UsageDatabase {
     final name = _nameOf(dimension);
     final up = usageRecords.up.sum();
     final down = usageRecords.down.sum();
+    final direct = (usageRecords.up + usageRecords.down).sum(
+      filter: usageRecords.direct,
+    );
     final query = selectOnly(usageRecords)
-      ..addColumns([name, up, down])
+      ..addColumns([name, up, down, direct])
       ..where(usageRecords.day.isBetweenValues(from, to))
       ..groupBy([name])
       ..orderBy([
@@ -329,7 +332,12 @@ class UsageDatabase extends _$UsageDatabase {
     final rows = await query.get();
     return [
       for (final row in rows)
-        (name: row.read(name)!, up: row.read(up)!, down: row.read(down)!),
+        (
+          name: row.read(name)!,
+          up: row.read(up)!,
+          down: row.read(down)!,
+          direct: row.read(direct) ?? 0,
+        ),
     ];
   }
 

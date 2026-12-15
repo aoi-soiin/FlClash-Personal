@@ -377,8 +377,8 @@ class DashboardChip extends StatelessWidget {
       DashboardChipTone.ok => (colors.okFill, colors.onOkFill),
       DashboardChipTone.warn => (colors.warnFill, colors.onWarnFill),
       DashboardChipTone.error => (
-        colorScheme.errorFill,
-        colorScheme.onErrorFill,
+        colorScheme.errorContainer,
+        colorScheme.onErrorContainer,
       ),
     };
     return Container(

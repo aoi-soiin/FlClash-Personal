@@ -9,8 +9,7 @@ import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 const double _trackInset = 3;
-const double _liftWidthGrowth = 16;
-const double _liftHeightGrowth = 8;
+const double _liftGrowth = 16;
 const double _jellyStretch = 0.13;
 const double _jellySquash = 0.08;
 const double _jellySpeed = 3.2;
@@ -422,14 +421,11 @@ class _GlassSegmentedSliderState<T> extends State<GlassSegmentedSlider<T>>
     final innerHeight = math.max(0.0, widget.height - _trackInset * 2);
     final lift = _lift.value.clamp(0.0, 1.0);
     final stretch = _jelly.value;
-    final heightGrowth = math.min(_liftHeightGrowth, widget.height * 0.16);
-    final width = math.max(
-      0.0,
-      (cell + _liftWidthGrowth * lift) * (1 + stretch),
-    );
+    final growth = _liftGrowth * lift;
+    final width = math.max(0.0, (cell + growth) * (1 + stretch));
     final height = math.max(
       0.0,
-      (innerHeight + heightGrowth * lift) * (1 - stretch * _jellyAspect),
+      (innerHeight + growth) * (1 - stretch * _jellyAspect),
     );
     final centerX = _trackInset + (_pos.value + 0.5) * cell;
     return Rect.fromLTWH(
@@ -480,6 +476,7 @@ class _GlassSegmentedSliderState<T> extends State<GlassSegmentedSlider<T>>
           onHorizontalDragEnd: enabled ? _handleDragEnd : null,
           onHorizontalDragCancel: enabled ? _handleDragCancel : null,
           child: SizedBox(
+            width: double.infinity,
             height: widget.height,
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -807,11 +804,13 @@ class _LensedSegmentVisual<T> extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: glyph == null ? 8 : 4),
         child: glyph == null
             ? Center(
-                child: Text(
-                  option.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: labelStyle.copyWith(color: color),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    option.label,
+                    maxLines: 1,
+                    style: labelStyle.copyWith(color: color),
+                  ),
                 ),
               )
             : Column(
@@ -1001,12 +1000,14 @@ class _SegmentItemState<T> extends State<_SegmentItem<T>> {
                   ),
                   child: glyph == null
                       ? Center(
-                          child: Text(
-                            widget.option.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: widget.labelStyle.copyWith(
-                              color: foreground,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              widget.option.label,
+                              maxLines: 1,
+                              style: widget.labelStyle.copyWith(
+                                color: foreground,
+                              ),
                             ),
                           ),
                         )

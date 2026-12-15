@@ -315,6 +315,18 @@ void main() {
       expect(find.byType(GlyphIcon), findsNothing);
       expect(find.byType(LiquidGlass), findsNothing);
 
+      final press = await tester.startGesture(
+        tester.getCenter(find.text('Connections')),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 300));
+      final lens = tester.getRect(find.byType(LiquidGlass).first);
+      final track = tester.getRect(find.byType(GlassSegmentedSlider<_Mode>));
+      expect(lens.height, closeTo(track.height + 10, 0.1));
+      expect(lens.center.dy, closeTo(track.center.dy, 0.1));
+      await press.up();
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('DNS'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));

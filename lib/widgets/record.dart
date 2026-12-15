@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 
 import 'record_label_line.dart';
+import 'rolling_figure.dart';
 
 const _valueGap = 24.0;
 
@@ -404,6 +405,7 @@ class FigureCard extends StatelessWidget {
   final Color? dot;
   final String label;
   final String figure;
+  final int? animatedValue;
   final List<Widget> below;
 
   const FigureCard({
@@ -412,11 +414,15 @@ class FigureCard extends StatelessWidget {
     this.dot,
     required this.label,
     required this.figure,
+    this.animatedValue,
     this.below = const [],
   });
 
   @override
   Widget build(BuildContext context) {
+    final figureStyle = AppTextStyle.headline
+        .of(context, emphasized: true)
+        .toTabular;
     final caption = context.listCaptionStyle.toTabular;
     final glyph = this.glyph;
     final dot = this.dot;
@@ -462,13 +468,17 @@ class FigureCard extends StatelessWidget {
                   Flexible(child: labelText),
                 ],
               ),
-            Text(
-              figure,
-              maxLines: 1,
-              style: AppTextStyle.headline
-                  .of(context, emphasized: true)
-                  .toTabular,
-            ),
+            if (animatedValue case final value?)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: RollingFigure(
+                  value: value,
+                  label: figure,
+                  style: figureStyle,
+                ),
+              )
+            else
+              Text(figure, maxLines: 1, style: figureStyle),
             ...below,
           ],
         ),

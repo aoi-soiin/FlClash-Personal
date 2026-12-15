@@ -85,9 +85,12 @@ void main() {
     expect(await database.hours(20260301), {
       23: const UsageSum(proxyUp: 2, proxyDown: 4, directUp: 1, directDown: 2),
     });
+    expect(await database.ranking(UsageDimension.app, 20260301, 20260301), [
+      (name: 'browser', up: 3, down: 6, direct: 3),
+    ]);
     expect(await database.ranking(UsageDimension.node, 20260301, 20260301), [
-      (name: 'HK', up: 2, down: 4),
-      (name: 'DIRECT', up: 1, down: 2),
+      (name: 'HK', up: 2, down: 4, direct: 0),
+      (name: 'DIRECT', up: 1, down: 2, direct: 3),
     ]);
   });
 
@@ -103,9 +106,9 @@ void main() {
       20260302,
     ]);
     expect(await database.ranking(UsageDimension.app, 20260301, 20260302), [
-      (name: 'mail', up: 9, down: 2),
-      (name: 'browser', up: 1, down: 2),
-      (name: '', up: 50, down: 2),
+      (name: 'mail', up: 9, down: 2, direct: 0),
+      (name: 'browser', up: 1, down: 2, direct: 0),
+      (name: '', up: 50, down: 2, direct: 0),
     ]);
     expect(
       await database.ranking(
@@ -115,7 +118,7 @@ void main() {
         within: (dimension: UsageDimension.app, name: 'mail'),
         limit: 5,
       ),
-      [(name: 'example.org', up: 9, down: 2)],
+      [(name: 'example.org', up: 9, down: 2, direct: 0)],
     );
   });
 
@@ -138,8 +141,8 @@ void main() {
         within: japan,
       ),
       [
-        (name: 'example.com', up: 10, down: 2),
-        (name: 'example.org', up: 1, down: 2),
+        (name: 'example.com', up: 10, down: 2, direct: 0),
+        (name: 'example.org', up: 1, down: 2, direct: 0),
       ],
     );
     expect(
@@ -149,7 +152,10 @@ void main() {
         20260302,
         within: mail,
       ),
-      [(name: 'JP', up: 10, down: 2), (name: 'DIRECT', up: 1, down: 5)],
+      [
+        (name: 'JP', up: 10, down: 2, direct: 0),
+        (name: 'DIRECT', up: 1, down: 5, direct: 6),
+      ],
     );
     expect(await database.daysOf(mail, 20260301, 20260302), {
       20260301: const UsageSum(proxyUp: 1, proxyDown: 2),
@@ -230,11 +236,11 @@ void main() {
     await database.foldSmallHosts(20260301, keep: 1);
 
     expect(await database.ranking(UsageDimension.host, 20260301, 20260301), [
-      (name: 'big.example.com', up: 100, down: 2),
-      (name: '', up: 2, down: 3),
+      (name: 'big.example.com', up: 100, down: 2, direct: 0),
+      (name: '', up: 2, down: 3, direct: 0),
     ]);
     expect(await database.ranking(UsageDimension.domain, 20260301, 20260301), [
-      (name: 'example.com', up: 102, down: 5),
+      (name: 'example.com', up: 102, down: 5, direct: 0),
     ]);
   });
 
@@ -258,7 +264,7 @@ void main() {
       20260301,
     );
     expect(hosts, hasLength(usageHostsPerDay + 1));
-    expect(hosts.last, (name: '', up: 0, down: 2));
+    expect(hosts.last, (name: '', up: 0, down: 2, direct: 0));
   });
 
   test('a first write that spans days closes those before its last', () async {
@@ -278,7 +284,7 @@ void main() {
       20260301,
       20260301,
     );
-    expect(hosts.last, (name: '', up: 0, down: 2));
+    expect(hosts.last, (name: '', up: 0, down: 2, direct: 0));
   });
 
   test(
@@ -335,8 +341,8 @@ void main() {
     final own = (dimension: UsageDimension.app, name: flClash);
 
     expect(await database.ranking(UsageDimension.app, 20260301, 20260301), [
-      (name: flClash, up: 11, down: 22),
-      (name: 'browser', up: 4, down: 8),
+      (name: flClash, up: 11, down: 22, direct: 0),
+      (name: 'browser', up: 4, down: 8, direct: 0),
     ]);
     expect(await database.nameCount(UsageDimension.app, 20260301, 20260301), 2);
     expect(await database.daysOf(own, 20260301, 20260301), {
@@ -350,8 +356,8 @@ void main() {
         within: own,
       ),
       [
-        (name: 'dns.example', up: 10, down: 20),
-        (name: 'example.com', up: 1, down: 2),
+        (name: 'dns.example', up: 10, down: 20, direct: 0),
+        (name: 'example.com', up: 1, down: 2, direct: 0),
       ],
     );
     expect(
@@ -361,7 +367,10 @@ void main() {
         20260301,
         within: (dimension: UsageDimension.node, name: 'HK'),
       ),
-      [(name: flClash, up: 11, down: 22), (name: 'browser', up: 4, down: 8)],
+      [
+        (name: flClash, up: 11, down: 22, direct: 0),
+        (name: 'browser', up: 4, down: 8, direct: 0),
+      ],
     );
   });
 
@@ -371,7 +380,12 @@ void main() {
       await database.ingest(1, [_sample(first, app: 'concord')]);
 
       expect(await database.ranking(UsageDimension.app, 20260301, 20260301), [
-        (name: basename(Platform.resolvedExecutable), up: 1, down: 2),
+        (
+          name: basename(Platform.resolvedExecutable),
+          up: 1,
+          down: 2,
+          direct: 0,
+        ),
       ]);
     },
   );

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -10,6 +11,7 @@ import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/usage/usage.dart';
 import 'package:fl_clash/views/usage/usage_summary.dart';
+import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +58,10 @@ class UsageTodayCard extends ConsumerWidget {
         ),
       );
     }
+    if (system.isAndroid ||
+        const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW')) {
+      return _AndroidUsageCard(recording: recording);
+    }
     return DashboardCard(
       semanticLabel: l.trafficUsage,
       onTap: open,
@@ -75,6 +81,165 @@ class UsageTodayCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AndroidUsageCard extends ConsumerWidget {
+  const _AndroidUsageCard({required this.recording});
+
+  final bool recording;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final period = ref.watch(
+      appSettingProvider.select((state) => state.usagePeriod),
+    );
+    return DashboardCard(
+      semanticLabel: l.trafficUsage,
+      onTap: () => showUsageSheet(context),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final pickerWidth = math.min(180.0, constraints.maxWidth * 0.55);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 14,
+            children: [
+              SizedBox(
+                height: 36,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: DashboardCardHeader(
+                        glyph: AppGlyphs.dataUsage,
+                        title: l.trafficUsage,
+                        scalesDown: true,
+                        chevron: !recording,
+                      ),
+                    ),
+                    if (recording)
+                      SizedBox(
+                        width: pickerWidth,
+                        child: UsagePeriodPicker(
+                          compact: true,
+                          value: period,
+                          onChanged: (value) => ref
+                              .read(appSettingProvider.notifier)
+                              .update(
+                                (state) => state.copyWith(usagePeriod: value),
+                              ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 120 * DashboardDensityScope.scaleOf(context),
+                child: recording
+                    ? TickBuilder(
+                        duration: const Duration(minutes: 1),
+                        builder: (_, _) => _PeriodFigures(
+                          range: UsageRange(period, 0, DateTime.now()),
+                          pickerWidth: pickerWidth,
+                        ),
+                      )
+                    : const _Off(),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PeriodFigures extends ConsumerStatefulWidget {
+  const _PeriodFigures({required this.range, required this.pickerWidth});
+
+  final double pickerWidth;
+
+  final UsageRange range;
+
+  @override
+  ConsumerState<_PeriodFigures> createState() => _PeriodFiguresState();
+}
+
+class _PeriodFiguresState extends ConsumerState<_PeriodFigures> {
+  UsageSum? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final range = widget.range;
+    final result = ref.watch(usageTotalProvider(range.from, range.to));
+    final l = context.appLocalizations;
+    if (result.hasError) return Center(child: Text(l.error));
+    final sum = result.value ?? _last;
+    if (sum == null) return const SizedBox.shrink();
+    _last = sum;
+    final style = AppTextStyle.footnote.of(context);
+    const ringSize = 84.0;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(
+              end: math.max(0, (widget.pickerWidth - ringSize) / 2),
+            ),
+            child: UsageFigures(
+              sum: sum,
+              ringSize: ringSize,
+              style: AppTextStyle.title1,
+              unitStyle: DashboardText.unit(context, AppTextStyle.footnote),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          spacing: 12,
+          children: [
+            for (final (label, value, color) in [
+              (l.usageProxy, sum.proxy, context.colorScheme.primary),
+              (l.direct, sum.direct, DashboardColors.of(context).series2),
+            ])
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: color,
+                          shape: AppShape.circle,
+                        ),
+                        child: const SizedBox.square(dimension: 8),
+                      ),
+                      Text(
+                        label,
+                        style: style.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      RollingFigure(
+                        value: value,
+                        label: dashboardTraffic(value),
+                        style: AppTextStyle.footnote
+                            .of(context, emphasized: true)
+                            .toTabular,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
