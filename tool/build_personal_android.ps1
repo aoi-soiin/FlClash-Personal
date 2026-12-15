@@ -31,6 +31,15 @@ try {
         flutter pub get
         if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed.' }
     }
+    $registrant = Join-Path $projectRoot 'android\app\src\main\java\io\flutter\plugins\GeneratedPluginRegistrant.java'
+    if (Test-Path -LiteralPath $registrant) {
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        $content = [System.IO.File]::ReadAllText($registrant).TrimStart([char]0xFEFF)
+        $cleaned = [regex]::Replace($content, '(?s)\s*try \{\s*flutterEngine\.getPlugins\(\)\.add\(new dev\.flutter\.plugins\.integration_test\.IntegrationTestPlugin\(\)\);\s*\} catch \(Exception e\) \{\s*Log\.e\(TAG, "Error registering plugin integration_test,[^"]+", e\);\s*\}', '')
+        if ($cleaned -ne $content) {
+            [System.IO.File]::WriteAllText($registrant, $cleaned, $utf8NoBom)
+        }
+    }
     flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=$BuildNumber --dart-define=APP_ENV=stable --dart-define=DISABLE_APP_UPDATES=$disableUpdates --dart-define=UPDATE_REPOSITORY=boie57/FlClash-Personal --dart-define=RELEASE_TAG=$ReleaseTag --android-project-arg=$projectArg --android-project-arg=kotlin.incremental=false --no-pub
     if ($LASTEXITCODE -ne 0) { throw 'Android APK build failed.' }
 } finally {

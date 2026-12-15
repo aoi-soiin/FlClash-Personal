@@ -155,10 +155,23 @@ abstract class CargoBuild : DefaultTask() {
                 ?: System.getenv("RUSTFLAGS").orEmpty().split(Regex("\\s+")).filter { it.isNotEmpty() }
         val fileMaps = prefixes.filterNot { (from, _) -> from.any(Char::isWhitespace) }.map { (from, to) -> "-ffile-prefix-map=$from=$to" }
         val built = mutableListOf<Pair<String, List<File>>>()
+        val windows = System.getProperty("os.name").startsWith("Windows")
         abis.get().forEach { (triple, abi, clangPrefix) ->
             val underscored = triple.replace('-', '_')
             val dist = temporaryDir.resolve("dist/$abi")
-            val clang = bin.resolve("$clangPrefix$api-clang").path
+            val wrapperDir =
+                if (windows) {
+                    System.getenv("ANDROID_CLANG_WRAPPER_DIR")?.takeIf { it.isNotEmpty() }?.let(::File)
+                } else {
+                    null
+                }
+            val clang =
+                (wrapperDir?.resolve("$clangPrefix$api-clang.exe")?.takeIf { it.isFile }
+                    ?: bin.resolve("$clangPrefix$api-clang")).path
+            val clangxx =
+                (wrapperDir?.resolve("$clangPrefix$api-clang++.exe")?.takeIf { it.isFile }
+                    ?: bin.resolve("$clangPrefix$api-clang++")).path
+            val llvmAr = bin.resolve(if (windows) "llvm-ar.exe" else "llvm-ar").path
             // boring-sys assembles its own Android CMake arguments, which recent CMake rejects at link time,
             // and it honours a toolchain file instead.
             val toolchain = temporaryDir.resolve("$abi.toolchain.cmake")
@@ -169,21 +182,21 @@ abstract class CargoBuild : DefaultTask() {
                 include("${ndk.resolve("build/cmake/android.toolchain.cmake").path.replace('\\', '/')}")
                 """.trimIndent(),
             )
+            val sysroot = host.resolve("sysroot").path.let { if (windows) it.replace('\\', '/') else it }
+            val extraBindgen = System.getenv("BINDGEN_EXTRA_CLANG_ARGS_$underscored")?.takeIf { it.isNotEmpty() }
+            val bindgenArgs = listOfNotNull("--sysroot=$sysroot", "--target=$clangPrefix$api", extraBindgen).joinToString(" ")
             val ndkEnvironment: ExecSpec.() -> Unit = {
                 // The glue builds in another directory, where a relative CARGO_TARGET_DIR would point elsewhere.
                 environment("CARGO_TARGET_DIR", target.path)
                 environment("ANDROID_NDK_HOME", ndk.path)
                 environment("ANDROID_NDK_ROOT", ndk.path)
                 environment("CC_$underscored", clang)
-                environment("CXX_$underscored", "$clang++")
-                environment("AR_$underscored", bin.resolve("llvm-ar").path)
+                environment("CXX_$underscored", clangxx)
+                environment("AR_$underscored", llvmAr)
                 environment("CARGO_TARGET_${underscored.uppercase()}_LINKER", clang)
                 environment("CMAKE_TOOLCHAIN_FILE_$underscored", toolchain.path)
                 // bindgen runs the host's libclang, which does not know the NDK sysroot.
-                environment(
-                    "BINDGEN_EXTRA_CLANG_ARGS_$underscored",
-                    "--sysroot=${host.resolve("sysroot").path} --target=$clangPrefix$api",
-                )
+                environment("BINDGEN_EXTRA_CLANG_ARGS_$underscored", bindgenArgs)
                 // The APK ships no libc++_shared.so for boring-sys to load.
                 environment("BORING_BSSL_RUST_CPPLIB", "c++_static")
                 environment("CONCORD_PRODUCT_NAME", productName.get())
