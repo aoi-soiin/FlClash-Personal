@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 import 'layout.dart';
 import 'widgets/card.dart';
+import 'widgets/routing_board.dart';
 import 'widgets/widgets.dart';
 
 // Narrower columns leave a pair of service cells too tight for a status, so
@@ -17,6 +19,7 @@ extension DashboardWidgetGrid on DashboardWidget {
     DashboardWidget.currentOutbound ||
     DashboardWidget.networkSpeed ||
     DashboardWidget.outboundMode ||
+    DashboardWidget.routing ||
     DashboardWidget.vpnButton ||
     DashboardWidget.networkTakeover => true,
     DashboardWidget.serviceStatus ||
@@ -39,6 +42,7 @@ extension DashboardWidgetGrid on DashboardWidget {
     DashboardWidget.intranetIp ||
     DashboardWidget.memoryInfo ||
     DashboardWidget.usageToday => heights.middle,
+    DashboardWidget.routing ||
     DashboardWidget.proxyGroups ||
     DashboardWidget.connectionStats => heights.summary,
   };
@@ -49,6 +53,7 @@ extension DashboardWidgetGrid on DashboardWidget {
     DashboardWidget.vpnButton ||
     DashboardWidget.networkTakeover => false,
     DashboardWidget.currentOutbound ||
+    DashboardWidget.routing ||
     DashboardWidget.serviceStatus ||
     DashboardWidget.profiles ||
     DashboardWidget.proxyGroups ||
@@ -77,7 +82,9 @@ extension DashboardWidgetGrid on DashboardWidget {
         const SpeedCard(direction: TrafficDirection.upload),
         const SpeedCard(direction: TrafficDirection.download),
       ),
-      DashboardWidget.outboundMode => const OutboundModeBar(),
+      DashboardWidget.outboundMode =>
+        system.isAndroid ? const OutboundModeCard() : const OutboundModeBar(),
+      DashboardWidget.routing => const RoutingBoardCard(),
       DashboardWidget.vpnButton => const VpnTile(),
       DashboardWidget.networkTakeover => pair(
         const NetworkTakeoverTile(TakeoverSwitch.systemProxy),

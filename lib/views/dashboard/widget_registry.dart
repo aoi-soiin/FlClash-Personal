@@ -4,8 +4,11 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
+import 'widgets/routing_board.dart';
+
 extension DashboardWidgetView on DashboardWidget {
   Widget get card => switch (this) {
+    DashboardWidget.routing => const RoutingBoardCard(),
     DashboardWidget.currentOutbound => const StatusCard(),
     DashboardWidget.networkSpeed => const NetworkSpeedCard(),
     DashboardWidget.outboundMode => const OutboundModeCard(),
@@ -21,6 +24,7 @@ extension DashboardWidgetView on DashboardWidget {
   };
 
   Glyph get glyph => switch (this) {
+    DashboardWidget.routing => AppGlyphs.shuffle,
     DashboardWidget.currentOutbound => AppGlyphs.status,
     DashboardWidget.networkSpeed => AppGlyphs.speed,
     DashboardWidget.outboundMode => AppGlyphs.split,
@@ -38,9 +42,10 @@ extension DashboardWidgetView on DashboardWidget {
   String label(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     return switch (this) {
+      DashboardWidget.routing => appLocalizations.routeBoard,
       DashboardWidget.currentOutbound => appLocalizations.status,
       DashboardWidget.networkSpeed => appLocalizations.networkSpeed,
-      DashboardWidget.outboundMode => appLocalizations.outboundMode,
+      DashboardWidget.outboundMode => appLocalizations.outbound,
       DashboardWidget.vpnButton => 'VPN',
       DashboardWidget.networkTakeover => appLocalizations.networkTakeover,
       DashboardWidget.serviceStatus => appLocalizations.serviceStatus,

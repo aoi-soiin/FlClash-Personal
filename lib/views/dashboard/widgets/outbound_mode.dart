@@ -5,10 +5,11 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
+import 'outbound_traffic.dart';
 
 Glyph outboundModeGlyphOf(Mode mode) => switch (mode) {
   Mode.rule => AppGlyphs.rules,
@@ -45,8 +46,75 @@ void changeOutboundMode(WidgetRef ref, Mode mode) {
   ref.read(setupActionProvider.notifier).changeMode(mode);
 }
 
-class OutboundModeCard extends ConsumerWidget {
-  const OutboundModeCard({super.key});
+class OutboundModeCard extends StatelessWidget {
+  const OutboundModeCard({super.key, @visibleForTesting this.useTrafficLayout});
+
+  final bool? useTrafficLayout;
+
+  @override
+  Widget build(BuildContext context) {
+    final traffic =
+        useTrafficLayout ??
+        (system.isAndroid ||
+            const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW'));
+    if (traffic) {
+      return const _OutboundTrafficModeCard(
+        modeButtons: _AndroidOutboundModeSlider(),
+      );
+    }
+    return const _StandardOutboundModeCard();
+  }
+}
+
+class _OutboundTrafficModeCard extends ConsumerWidget {
+  const _OutboundTrafficModeCard({required this.modeButtons});
+
+  final Widget modeButtons;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final traffics = ref.watch(trafficsProvider);
+    return OutboundTrafficCard(
+      samples: traffics.list,
+      revision: traffics.revision,
+      total: ref.watch(totalTrafficProvider),
+      running: ref.watch(isStartProvider),
+      suspended: ref.watch(servicePausedProvider),
+      modeButtons: modeButtons,
+    );
+  }
+}
+
+class _AndroidOutboundModeSlider extends ConsumerWidget {
+  const _AndroidOutboundModeSlider();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode),
+    );
+    final glass = LiquidGlassScope.of(context);
+    final dark = context.colorScheme.brightness == Brightness.dark;
+    final tone = DashboardColors.of(context).tone;
+    final trackAlpha = glass ? (dark ? 0.50 : 0.60) : (dark ? 0.72 : 0.78);
+    return GlassSegmentedSlider<Mode>(
+      value: mode,
+      trackColor: tone.withValues(alpha: trackAlpha),
+      options: [
+        for (final item in Mode.values)
+          GlassSegmentedOption(
+            value: item,
+            label: item.label,
+            glyph: outboundModeGlyphOf(item),
+          ),
+      ],
+      onChanged: (next) => changeOutboundMode(ref, next),
+    );
+  }
+}
+
+class _StandardOutboundModeCard extends ConsumerWidget {
+  const _StandardOutboundModeCard();
 
   static const _outer = 26.0;
 
@@ -59,7 +127,7 @@ class OutboundModeCard extends ConsumerWidget {
     final style = AppTextStyle.footnote.of(context, emphasized: true);
     final noProfile = _hasNoProfile(ref);
     return DashboardCard(
-      semanticLabel: context.appLocalizations.outboundMode,
+      semanticLabel: context.appLocalizations.outbound,
       child: Column(
         children: [
           DashboardCardHeader(
@@ -137,7 +205,7 @@ class OutboundModeBar extends ConsumerWidget {
     final style = AppTextStyle.subheadline.of(context, emphasized: true);
     final noProfile = _hasNoProfile(ref);
     return DashboardCard(
-      semanticLabel: appLocalizations.outboundMode,
+      semanticLabel: appLocalizations.outbound,
       padding: EdgeInsetsDirectional.fromSTEB(
         dashboardCardPadding(density).left,
         _inset,

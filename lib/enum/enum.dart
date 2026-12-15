@@ -465,7 +465,8 @@ enum DashboardWidget {
   connectionStats,
   intranetIp,
   memoryInfo,
-  usageToday;
+  usageToday,
+  routing(platforms: [SupportPlatform.Android]);
 
   final List<SupportPlatform> platforms;
 

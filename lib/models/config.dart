@@ -150,14 +150,13 @@ const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.connectionStats,
 ];
 
-/// A phone starts without the VPN switch and the diagnostic cards, which stay
-/// addable.
+/// A phone starts with status, outbound, routing, and memory cards; the rest
+/// remain addable from the editor.
 const List<DashboardWidget> androidDefaultDashboardWidgets = [
   DashboardWidget.currentOutbound,
-  DashboardWidget.networkSpeed,
   DashboardWidget.outboundMode,
-  DashboardWidget.profiles,
-  DashboardWidget.proxyGroups,
+  DashboardWidget.routing,
+  DashboardWidget.memoryInfo,
 ];
 
 /// The field default keeps the shared list because it must be const.
@@ -255,6 +254,29 @@ List<DashboardWidget> dashboardWidgetsFromJson(
   return {DashboardWidget.currentOutbound, ...kept}.toList();
 }
 
+Object? _readDashboardWidgets(Map<dynamic, dynamic> json, String key) {
+  final raw = json[key];
+  if (!system.isAndroid ||
+      json['dashboardLayoutVersion'] == 1 ||
+      raw is! List) {
+    return raw;
+  }
+  return migrateAndroidDashboardWidgets(raw);
+}
+
+List<String> migrateAndroidDashboardWidgets(List<dynamic> raw) {
+  final cards = [...dashboardWidgetsFromJson(raw)];
+  final hadSpeed = cards.remove(DashboardWidget.networkSpeed);
+  if (hadSpeed && !cards.contains(DashboardWidget.outboundMode)) {
+    cards.insert(1, DashboardWidget.outboundMode);
+  }
+  if (!cards.contains(DashboardWidget.routing)) {
+    final index = cards.indexOf(DashboardWidget.outboundMode);
+    cards.insert(index < 0 ? 1 : index + 1, DashboardWidget.routing);
+  }
+  return cards.map((card) => card.name).toList();
+}
+
 Object? _readSidebarExpanded(Map<dynamic, dynamic> json, String key) {
   return json.containsKey(key) ? json[key] : json['showLabel'];
 }
@@ -298,8 +320,12 @@ abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
     String? locale,
     @Default(defaultDashboardWidgets)
-    @JsonKey(fromJson: dashboardWidgetsFromJson)
+    @JsonKey(
+      fromJson: dashboardWidgetsFromJson,
+      readValue: _readDashboardWidgets,
+    )
     List<DashboardWidget> dashboardWidgets,
+    @Default(1) int dashboardLayoutVersion,
     @Default(defaultDashboardSlots)
     @JsonKey(fromJson: dashboardSlotsFromJson)
     List<DashboardWidget> dashboardSlots,
@@ -339,6 +365,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     List<String> userAgents,
     @Default(defaultFilters) List<Filter> filters,
     @Default(false) bool hideIp,
+    @Default(false) bool hideRouteInfo,
     @Default(false) bool editorLineWrap,
     @Default(EditorFontSize.standard) EditorFontSize editorFontSize,
     @Default([]) List<String> serviceOrder,
