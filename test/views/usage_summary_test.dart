@@ -114,13 +114,8 @@ void main() {
     await show(const UsageSum(proxyDown: 1048576));
     await tester.pump(const Duration(milliseconds: 100));
     expect(fraction(), inExclusiveRange(0, 1));
-    expect(
-      find.descendant(
-        of: find.byType(UsageFigures),
-        matching: find.byType(FractionalTranslation),
-      ),
-      findsWidgets,
-    );
+    expect(find.text('1 MB'), findsNothing);
+    expect(find.bySemanticsLabel('1 MB'), findsWidgets);
     await show(const UsageSum(proxyDown: 1024, directDown: 3072));
     await tester.pumpAndSettle();
     expect(fraction(), 0.25);

@@ -554,26 +554,28 @@ class _RankBar extends StatelessWidget {
     final colors = DashboardColors.of(context);
     final fraction = total == 0 ? 0.0 : (total / largest).clamp(0.02, 1.0);
     final proxy = total == 0 ? 0.0 : (total - direct) / total;
-    return ClipRSuperellipse(
-      borderRadius: AppRadius.full,
-      child: SizedBox(
-        width: double.infinity,
-        height: 4,
-        child: ColoredBox(
-          color: SurfaceLevel.inset.colorOf(context.colorScheme),
-          child: AnimatedFractionallySizedBox(
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            alignment: AlignmentDirectional.centerStart,
-            widthFactor: fraction,
-            child: ColoredBox(
-              color: colors.series2,
-              child: AnimatedFractionallySizedBox(
-                duration: duration,
-                curve: Curves.easeOutCubic,
-                alignment: AlignmentDirectional.centerStart,
-                widthFactor: proxy,
-                child: ColoredBox(color: context.colorScheme.primary),
+    return RepaintBoundary(
+      child: ClipRSuperellipse(
+        borderRadius: AppRadius.full,
+        child: SizedBox(
+          width: double.infinity,
+          height: 4,
+          child: ColoredBox(
+            color: SurfaceLevel.inset.colorOf(context.colorScheme),
+            child: AnimatedFractionallySizedBox(
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: fraction,
+              child: ColoredBox(
+                color: colors.series2,
+                child: AnimatedFractionallySizedBox(
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: proxy,
+                  child: ColoredBox(color: context.colorScheme.primary),
+                ),
               ),
             ),
           ),

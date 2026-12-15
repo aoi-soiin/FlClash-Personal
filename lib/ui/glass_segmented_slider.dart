@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -284,7 +283,6 @@ class _GlassSegmentedSliderState<T> extends State<GlassSegmentedSlider<T>>
       _dropLift();
     }
     if (changed) {
-      HapticFeedback.selectionClick();
       widget.onChanged!(widget.options[clamped].value);
     }
   }
@@ -353,7 +351,6 @@ class _GlassSegmentedSliderState<T> extends State<GlassSegmentedSlider<T>>
     final pos = _positionAt(details.localPosition);
     final index = _indexAt(pos);
     if (index != _dragIndex) {
-      HapticFeedback.selectionClick();
       _dragIndex = index;
     }
     if (_reduceMotion) {

@@ -4,6 +4,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'rolling_figure_motion.dart';
+
+export 'rolling_figure_motion.dart' show RollingSlotSnapshot;
+
 class RollingFigure extends StatefulWidget {
   const RollingFigure({
     super.key,
@@ -18,34 +22,46 @@ class RollingFigure extends StatefulWidget {
   final TextStyle style;
   final TextStyle? unitStyle;
 
+  @visibleForTesting
+  static List<RollingSlotSnapshot> debugSample({
+    required String from,
+    required String to,
+    required double elapsedMs,
+  }) {
+    final plan = RollingFigurePlan.build(from, to);
+    return [
+      for (var i = 0; i < plan.slots.length; i++) plan.evaluate(i, elapsedMs),
+    ];
+  }
+
   @override
   State<RollingFigure> createState() => _RollingFigureState();
 }
 
+const _atlasGutter = 2.0;
+
 class _RollingFigureState extends State<RollingFigure>
     with SingleTickerProviderStateMixin {
-  static const _totalMs = 360.0;
-  static const _maxSlotMs = 250.0;
-  static const _staggerMs = 24.0;
-  static const _maxStaggerSpanMs = 156.0;
-  static const _travel = 0.42;
-  static const _minScale = 0.80;
-  static const _outEnd = 0.68;
-  static const _inStart = 0.10;
-  static const _inOpacitySpan = 0.68;
-  static const _blurThreshold = 0.08;
-  static const _curve = Cubic(0.22, 0.9, 0.3, 1.0);
-
   late final _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 360),
+    duration: const Duration(milliseconds: 460),
     value: 1,
   );
   String _previous = '';
-  List<_Slot> _slots = const [];
-  int _firstChanged = 0;
-  double _staggerStepMs = _staggerMs;
-  double _slotDurationMs = _maxSlotMs;
+  RollingFigurePlan _plan = RollingFigurePlan.empty;
+  int _transitionId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _motion.addStatusListener(_handleStatus);
+  }
+
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      setState(() => _plan = RollingFigurePlan.empty);
+    }
+  }
 
   @override
   void didUpdateWidget(RollingFigure oldWidget) {
@@ -53,133 +69,27 @@ class _RollingFigureState extends State<RollingFigure>
     if (widget.label == oldWidget.label) return;
     if (_motion.value >= 0.25) _previous = oldWidget.label;
     if (_previous == widget.label) {
-      _slots = const [];
+      _plan = RollingFigurePlan.empty;
       _motion.value = 1;
       return;
     }
-    _prepareTransition(_previous, widget.label);
+    _plan = RollingFigurePlan.build(_previous, widget.label);
+    _transitionId++;
     _motion.forward(from: 0);
   }
 
   @override
   void dispose() {
-    _motion.dispose();
+    _motion
+      ..removeStatusListener(_handleStatus)
+      ..dispose();
     super.dispose();
-  }
-
-  static final _unitStart = RegExp(r'[^0-9.,]');
-
-  static (String, String) _parts(String label) {
-    final split = label.indexOf(_unitStart);
-    return split < 0
-        ? (label, '')
-        : (label.substring(0, split), label.substring(split));
-  }
-
-  static List<String> _chars(String text) =>
-      text.isEmpty ? const [] : text.runes.map(String.fromCharCode).toList();
-
-  static (String, String, String) _splitDecimal(String number) {
-    final dot = number.indexOf('.');
-    if (dot < 0) return (number, '', '');
-    return (number.substring(0, dot), '.', number.substring(dot + 1));
-  }
-
-  static void _appendLeftAligned(
-    List<_Slot> out,
-    List<String> oldChars,
-    List<String> newChars, {
-    required bool isUnit,
-  }) {
-    final length = math.max(oldChars.length, newChars.length);
-    for (var i = 0; i < length; i++) {
-      out.add(
-        _Slot(
-          before: i < oldChars.length ? oldChars[i] : '',
-          after: i < newChars.length ? newChars[i] : '',
-          isUnit: isUnit,
-        ),
-      );
-    }
-  }
-
-  static List<_Slot> _buildSlots(String previous, String current) {
-    final (oldNumber, oldUnit) = _parts(previous);
-    final (newNumber, newUnit) = _parts(current);
-    final slots = <_Slot>[];
-
-    final (oldInt, oldDot, oldFrac) = _splitDecimal(oldNumber);
-    final (newInt, newDot, newFrac) = _splitDecimal(newNumber);
-    _appendLeftAligned(slots, _chars(oldInt), _chars(newInt), isUnit: false);
-    if (oldDot.isNotEmpty || newDot.isNotEmpty) {
-      slots.add(_Slot(before: oldDot, after: newDot, isUnit: false));
-    }
-    _appendLeftAligned(slots, _chars(oldFrac), _chars(newFrac), isUnit: false);
-
-    final oldUnitChars = _chars(oldUnit);
-    final newUnitChars = _chars(newUnit);
-    final minUnit = math.min(oldUnitChars.length, newUnitChars.length);
-    var prefix = 0;
-    while (prefix < minUnit && oldUnitChars[prefix] == newUnitChars[prefix]) {
-      prefix++;
-    }
-    var suffix = 0;
-    while (prefix + suffix < minUnit &&
-        oldUnitChars[oldUnitChars.length - 1 - suffix] ==
-            newUnitChars[newUnitChars.length - 1 - suffix]) {
-      suffix++;
-    }
-    for (var i = 0; i < prefix; i++) {
-      slots.add(
-        _Slot(before: newUnitChars[i], after: newUnitChars[i], isUnit: true),
-      );
-    }
-    _appendLeftAligned(
-      slots,
-      oldUnitChars.sublist(prefix, oldUnitChars.length - suffix),
-      newUnitChars.sublist(prefix, newUnitChars.length - suffix),
-      isUnit: true,
-    );
-    for (var i = newUnitChars.length - suffix; i < newUnitChars.length; i++) {
-      slots.add(
-        _Slot(before: newUnitChars[i], after: newUnitChars[i], isUnit: true),
-      );
-    }
-    return slots;
-  }
-
-  void _prepareTransition(String previous, String current) {
-    _slots = _buildSlots(previous, current);
-    var first = -1;
-    var last = -1;
-    for (var i = 0; i < _slots.length; i++) {
-      if (_slots[i].changed) {
-        if (first < 0) first = i;
-        last = i;
-      }
-    }
-    if (first < 0) {
-      _firstChanged = 0;
-      _staggerStepMs = 0;
-      _slotDurationMs = _maxSlotMs;
-      return;
-    }
-    _firstChanged = first;
-    final span = last - first;
-    if (span == 0) {
-      _staggerStepMs = 0;
-      _slotDurationMs = _maxSlotMs;
-    } else {
-      final totalStagger = math.min(span * _staggerMs, _maxStaggerSpanMs);
-      _staggerStepMs = totalStagger / span;
-      _slotDurationMs = math.min(_maxSlotMs, _totalMs - totalStagger);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final (number, unit) = _parts(widget.label);
-    final text = Text.rich(
+    final (number, unit) = splitRollingLabel(widget.label);
+    final staticText = Text.rich(
       TextSpan(
         text: number,
         style: widget.style,
@@ -187,355 +97,522 @@ class _RollingFigureState extends State<RollingFigure>
       ),
       maxLines: 1,
     );
-    if (MediaQuery.disableAnimationsOf(context)) return text;
+    if (MediaQuery.disableAnimationsOf(context) ||
+        _motion.isCompleted ||
+        _previous == widget.label ||
+        _plan.slots.isEmpty) {
+      return staticText;
+    }
+    final baseStyle = DefaultTextStyle.of(context).style;
     return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _motion,
-        child: text,
-        builder: (context, child) {
-          if (_motion.isCompleted ||
-              _previous == widget.label ||
-              _slots.isEmpty) {
-            return child!;
-          }
-          final defaultStyle = DefaultTextStyle.of(context).style;
-          final numberStyle = defaultStyle.merge(widget.style);
-          final unitStyle = defaultStyle.merge(
-            widget.unitStyle ?? widget.style,
-          );
-          final elapsedMs = _motion.value * _totalMs;
-          return Semantics(
-            label: widget.label,
-            excludeSemantics: true,
-            child: Row(
-              textDirection: TextDirection.ltr,
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                for (var i = 0; i < _slots.length; i++)
-                  _buildSlot(
-                    _slots[i],
-                    i,
-                    elapsedMs,
-                    _slots[i].isUnit ? unitStyle : numberStyle,
-                  ),
-              ],
-            ),
-          );
-        },
+      child: Semantics(
+        label: widget.label,
+        excludeSemantics: true,
+        child: _RollingCanvas(
+          animation: _motion,
+          config: (
+            plan: _plan,
+            transitionId: _transitionId,
+            numberStyle: baseStyle.merge(widget.style),
+            unitStyle: baseStyle.merge(widget.unitStyle ?? widget.style),
+            textScaler: MediaQuery.textScalerOf(context),
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
+        ),
       ),
     );
   }
+}
 
-  Widget _buildSlot(_Slot slot, int index, double elapsedMs, TextStyle style) {
-    if (!slot.changed) {
-      return Text(slot.after, style: style);
-    }
-    final startMs = (index - _firstChanged) * _staggerStepMs;
-    final raw = ((elapsedMs - startMs) / _slotDurationMs).clamp(0.0, 1.0);
-    final widthProgress = _curve.transform(raw);
-    final maxSigma = ((style.fontSize ?? 14.0) * 0.095).clamp(0.8, 2.8);
+typedef _RollingConfig = ({
+  RollingFigurePlan plan,
+  int transitionId,
+  TextStyle numberStyle,
+  TextStyle unitStyle,
+  TextScaler textScaler,
+  double devicePixelRatio,
+});
 
-    final outPhase = (raw / _outEnd).clamp(0.0, 1.0);
-    final outEase = Curves.easeInOutCubic.transform(outPhase);
-    final outOpacity = 1.0 - outEase;
-    final outDy = _travel * outEase;
-    final outScale = ui.lerpDouble(1.0, _minScale, outEase)!;
-    final outSigma = maxSigma * Curves.easeOut.transform(outPhase);
+typedef _GlyphKey = (String char, bool isUnit);
 
-    final inMovePhase = ((raw - _inStart) / (1.0 - _inStart)).clamp(0.0, 1.0);
-    final inMotion = _curve.transform(inMovePhase);
-    final inPhase = ((raw - _inStart) / _inOpacitySpan).clamp(0.0, 1.0);
-    final inEase = Curves.easeOut.transform(inPhase);
-    final inOpacity = inEase;
-    final inDy = -_travel * (1.0 - inMotion);
-    final inScale = ui.lerpDouble(_minScale, 1.0, inMotion)!;
-    final inSigma = maxSigma * (1.0 - inEase);
+typedef _BlurRow = ({
+  List<_GlyphKey> keys,
+  double sigma,
+  double pad,
+  double top,
+  double height,
+  double width,
+});
 
-    final hasBefore = slot.before.isNotEmpty;
-    final hasAfter = slot.after.isNotEmpty;
-    final paintBefore = hasBefore && outOpacity > 0.01;
-    final paintAfter = hasAfter && inOpacity > 0.01;
+class _RollingCanvas extends LeafRenderObjectWidget {
+  const _RollingCanvas({required this.animation, required this.config});
 
-    return _SlotBox(
-      progress: widthProgress,
-      hasBefore: hasBefore,
-      hasAfter: hasAfter,
-      paintBefore: paintBefore,
-      paintAfter: paintAfter,
-      children: [
-        if (hasBefore)
-          paintBefore
-              ? _glyph(
-                  slot.before,
-                  style,
-                  dy: outDy,
-                  scale: outScale,
-                  opacity: outOpacity,
-                  sigma: outSigma,
-                )
-              : Text(slot.before, style: style),
-        if (hasAfter)
-          paintAfter
-              ? _glyph(
-                  slot.after,
-                  style,
-                  dy: inDy,
-                  scale: inScale,
-                  opacity: inOpacity,
-                  sigma: inSigma,
-                )
-              : Text(slot.after, style: style),
-      ],
-    );
-  }
+  final Animation<double> animation;
+  final _RollingConfig config;
 
-  Widget _glyph(
-    String label,
-    TextStyle style, {
-    required double dy,
-    required double scale,
-    required double opacity,
-    required double sigma,
+  @override
+  _RenderRollingCanvas createRenderObject(BuildContext context) =>
+      _RenderRollingCanvas(animation: animation, config: config);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderRollingCanvas renderObject,
+  ) => renderObject.update(animation: animation, config: config);
+}
+
+class _GlyphSprite {
+  _GlyphSprite({
+    required this.painter,
+    required this.size,
+    required this.baseline,
+  });
+
+  final TextPainter painter;
+  final Size size;
+  final double baseline;
+  Rect? sharpSrc;
+  Rect? blurSrc;
+  double blurPad = 0;
+}
+
+class _RenderRollingCanvas extends RenderBox {
+  _RenderRollingCanvas({
+    required Animation<double> animation,
+    required _RollingConfig config,
+  }) : _animation = animation,
+       _config = config;
+
+  Animation<double> _animation;
+  _RollingConfig _config;
+  final _sprites = <_GlyphKey, _GlyphSprite>{};
+  final _spritePaint = Paint()..filterQuality = FilterQuality.medium;
+  ui.Image? _atlas;
+  bool _dirty = true;
+  double _height = 0;
+  double _baseline = 0;
+  double _startWidth = 0;
+  double _endWidth = 0;
+  double _laidOutWidth = 0;
+
+  void update({
+    required Animation<double> animation,
+    required _RollingConfig config,
   }) {
-    final baseColor = style.color;
-    final useColorAlpha = baseColor != null && style.foreground == null;
-    final textStyle = useColorAlpha
-        ? style.copyWith(
-            color: baseColor.withValues(alpha: baseColor.a * opacity),
-          )
-        : style;
-    Widget child = Text(label, style: textStyle);
-    if (!useColorAlpha && opacity < 1.0) {
-      child = Opacity(opacity: opacity, child: child);
+    if (_animation != animation) {
+      if (attached) {
+        _animation.removeListener(_onTick);
+        animation.addListener(_onTick);
+      }
+      _animation = animation;
     }
-    child = ImageFiltered(
-      enabled: sigma >= _blurThreshold,
-      imageFilter: ui.ImageFilter.blur(
-        sigmaX: sigma,
-        sigmaY: sigma,
-        tileMode: ui.TileMode.decal,
-      ),
-      child: child,
-    );
-    return FractionalTranslation(
-      translation: Offset(0, dy),
-      child: Transform.scale(scale: scale, child: child),
-    );
+    final changed =
+        _config.transitionId != config.transitionId ||
+        _config.numberStyle != config.numberStyle ||
+        _config.unitStyle != config.unitStyle ||
+        _config.textScaler != config.textScaler ||
+        _config.devicePixelRatio != config.devicePixelRatio;
+    _config = config;
+    if (changed) {
+      _dirty = true;
+      markNeedsLayout();
+      markNeedsPaint();
+    }
   }
-}
-
-class _Slot {
-  const _Slot({
-    required this.before,
-    required this.after,
-    required this.isUnit,
-  });
-
-  final String before;
-  final String after;
-  final bool isUnit;
-
-  bool get changed => before != after;
-}
-
-class _SlotParentData extends ContainerBoxParentData<RenderBox> {}
-
-class _SlotBox extends MultiChildRenderObjectWidget {
-  const _SlotBox({
-    required this.progress,
-    required this.hasBefore,
-    required this.hasAfter,
-    required this.paintBefore,
-    required this.paintAfter,
-    required super.children,
-  });
-
-  final double progress;
-  final bool hasBefore;
-  final bool hasAfter;
-  final bool paintBefore;
-  final bool paintAfter;
 
   @override
-  _RenderSlotBox createRenderObject(BuildContext context) => _RenderSlotBox(
-    progress: progress,
-    hasBefore: hasBefore,
-    hasAfter: hasAfter,
-    paintBefore: paintBefore,
-    paintAfter: paintAfter,
-  );
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _animation.addListener(_onTick);
+  }
 
   @override
-  void updateRenderObject(BuildContext context, _RenderSlotBox renderObject) {
-    renderObject
-      ..progress = progress
-      ..hasBefore = hasBefore
-      ..hasAfter = hasAfter
-      ..paintBefore = paintBefore
-      ..paintAfter = paintAfter;
-  }
-}
-
-class _RenderSlotBox extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _SlotParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData> {
-  _RenderSlotBox({
-    required double progress,
-    required bool hasBefore,
-    required bool hasAfter,
-    required bool paintBefore,
-    required bool paintAfter,
-  }) : _progress = progress,
-       _hasBefore = hasBefore,
-       _hasAfter = hasAfter,
-       _paintBefore = paintBefore,
-       _paintAfter = paintAfter;
-
-  double _progress;
-  set progress(double value) {
-    if (_progress == value) return;
-    _progress = value;
-    markNeedsLayout();
+  void detach() {
+    _animation.removeListener(_onTick);
+    super.detach();
   }
 
-  bool _hasBefore;
-  set hasBefore(bool value) {
-    if (_hasBefore == value) return;
-    _hasBefore = value;
-    markNeedsLayout();
+  @override
+  void dispose() {
+    _clearCache();
+    super.dispose();
   }
 
-  bool _hasAfter;
-  set hasAfter(bool value) {
-    if (_hasAfter == value) return;
-    _hasAfter = value;
-    markNeedsLayout();
+  void _clearCache() {
+    _atlas?.dispose();
+    _atlas = null;
+    for (final sprite in _sprites.values) {
+      sprite.painter.dispose();
+    }
+    _sprites.clear();
   }
 
-  bool _paintBefore;
-  set paintBefore(bool value) {
-    if (_paintBefore == value) return;
-    _paintBefore = value;
+  void _onTick() {
+    if (!_dirty && (_startWidth - _endWidth).abs() > 0.05) {
+      final width = _widthAt(_animation.value * rollingFigureTotalMs);
+      if ((width - _laidOutWidth).abs() > 0.05) markNeedsLayout();
+    }
     markNeedsPaint();
   }
 
-  bool _paintAfter;
-  set paintAfter(bool value) {
-    if (_paintAfter == value) return;
-    _paintAfter = value;
-    markNeedsPaint();
+  void _ensurePrepared() {
+    if (!_dirty) return;
+    _dirty = false;
+    _clearCache();
+
+    var maxAscent = 0.0;
+    var maxDescent = 0.0;
+    final changingNumber = <_GlyphKey>{};
+    final changingUnit = <_GlyphKey>{};
+
+    _GlyphSprite resolve(String char, bool isUnit) {
+      return _sprites.putIfAbsent((char, isUnit), () {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: char,
+            style: isUnit ? _config.unitStyle : _config.numberStyle,
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: _config.textScaler,
+          maxLines: 1,
+        )..layout();
+        final baseline = painter.computeDistanceToActualBaseline(
+          TextBaseline.alphabetic,
+        );
+        maxAscent = math.max(maxAscent, baseline);
+        maxDescent = math.max(maxDescent, painter.height - baseline);
+        return _GlyphSprite(
+          painter: painter,
+          size: painter.size,
+          baseline: baseline,
+        );
+      });
+    }
+
+    var startW = 0.0;
+    var endW = 0.0;
+    for (final slot in _config.plan.slots) {
+      if (slot.before.isNotEmpty) {
+        startW += resolve(slot.before, slot.isUnit).size.width;
+        if (slot.changed && slot.before.trim().isNotEmpty) {
+          (slot.isUnit ? changingUnit : changingNumber).add((
+            slot.before,
+            slot.isUnit,
+          ));
+        }
+      }
+      if (slot.after.isNotEmpty) {
+        endW += resolve(slot.after, slot.isUnit).size.width;
+        if (slot.changed && slot.after.trim().isNotEmpty) {
+          (slot.isUnit ? changingUnit : changingNumber).add((
+            slot.after,
+            slot.isUnit,
+          ));
+        }
+      }
+    }
+    _baseline = maxAscent;
+    _height = maxAscent + maxDescent;
+    _startWidth = startW;
+    _endWidth = endW;
+
+    final allChanging = [...changingNumber, ...changingUnit];
+    if (allChanging.isNotEmpty) {
+      _bakeAtlas(allChanging, changingNumber, changingUnit);
+    }
   }
 
-  RenderBox? get _beforeChild => _hasBefore ? firstChild : null;
-  RenderBox? get _afterChild => _hasAfter ? lastChild : null;
-
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _SlotParentData) {
-      child.parentData = _SlotParentData();
+  _BlurRow _planBlurRow(
+    Set<_GlyphKey> keys,
+    TextStyle style,
+    double top,
+    double dpr,
+  ) {
+    final sigma = rollingFigureBlurSigma(
+      _config.textScaler.scale(style.fontSize ?? 14.0),
+    );
+    final pad = (sigma * 3.0).ceilToDouble();
+    final list = keys.toList();
+    var x = 0.0;
+    var rowH = 0.0;
+    for (final key in list) {
+      final sprite = _sprites[key]!;
+      final cellW = sprite.size.width + pad * 2;
+      final cellH = sprite.size.height + pad * 2;
+      sprite
+        ..blurPad = pad
+        ..blurSrc = Rect.fromLTWH(x * dpr, top * dpr, cellW * dpr, cellH * dpr);
+      x += cellW + _atlasGutter;
+      rowH = math.max(rowH, cellH);
     }
+    return (
+      keys: list,
+      sigma: sigma,
+      pad: pad,
+      top: top,
+      height: rowH,
+      width: x,
+    );
+  }
+
+  void _bakeAtlas(
+    List<_GlyphKey> allChanging,
+    Set<_GlyphKey> changingNumber,
+    Set<_GlyphKey> changingUnit,
+  ) {
+    final dpr = _config.devicePixelRatio.clamp(1.0, 4.0);
+    final sharpOffsets = <_GlyphKey, Offset>{};
+    var sharpW = 0.0;
+    var sharpH = 0.0;
+    for (final key in allChanging) {
+      final sprite = _sprites[key]!;
+      sharpOffsets[key] = Offset(sharpW, 0);
+      sprite.sharpSrc = Rect.fromLTWH(
+        sharpW * dpr,
+        0,
+        sprite.size.width * dpr,
+        sprite.size.height * dpr,
+      );
+      sharpW += sprite.size.width + _atlasGutter;
+      sharpH = math.max(sharpH, sprite.size.height);
+    }
+
+    var totalW = sharpW;
+    var totalH = sharpH + _atlasGutter;
+    final blurRows = <_BlurRow>[];
+    for (final (keys, style) in [
+      (changingNumber, _config.numberStyle),
+      (changingUnit, _config.unitStyle),
+    ]) {
+      if (keys.isEmpty) continue;
+      final row = _planBlurRow(keys, style, totalH, dpr);
+      blurRows.add(row);
+      totalW = math.max(totalW, row.width);
+      totalH = row.top + row.height + _atlasGutter;
+    }
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(dpr);
+    for (final entry in sharpOffsets.entries) {
+      _sprites[entry.key]!.painter.paint(canvas, entry.value);
+    }
+    for (final row in blurRows) {
+      canvas.saveLayer(
+        Rect.fromLTWH(0, row.top, totalW, row.height),
+        Paint()
+          ..imageFilter = ui.ImageFilter.blur(
+            sigmaX: row.sigma,
+            sigmaY: row.sigma,
+            tileMode: ui.TileMode.decal,
+          ),
+      );
+      var x = 0.0;
+      for (final key in row.keys) {
+        final sprite = _sprites[key]!;
+        sprite.painter.paint(canvas, Offset(x + row.pad, row.top + row.pad));
+        x += sprite.size.width + row.pad * 2 + _atlasGutter;
+      }
+      canvas.restore();
+    }
+
+    final picture = recorder.endRecording();
+    _atlas = picture.toImageSync(
+      math.max(1, (totalW * dpr).ceil()),
+      math.max(1, (totalH * dpr).ceil()),
+    );
+    picture.dispose();
+  }
+
+  double _widthAt(double elapsedMs) {
+    final plan = _config.plan;
+    var width = 0.0;
+    for (var i = 0; i < plan.slots.length; i++) {
+      final slot = plan.slots[i];
+      final beforeW = slot.before.isEmpty
+          ? 0.0
+          : _sprites[(slot.before, slot.isUnit)]!.size.width;
+      final afterW = slot.after.isEmpty
+          ? 0.0
+          : _sprites[(slot.after, slot.isUnit)]!.size.width;
+      if (!slot.changed) {
+        width += afterW;
+      } else {
+        final startMs = (i - plan.firstChanged) * plan.staggerStepMs;
+        final t = ((elapsedMs - startMs) / rollingFigureWidthMs).clamp(
+          0.0,
+          1.0,
+        );
+        width += ui.lerpDouble(
+          beforeW,
+          afterW,
+          rollingFigureWidthCurve.transform(t),
+        )!;
+      }
+    }
+    return width;
   }
 
   @override
   double computeMinIntrinsicWidth(double height) {
-    final beforeW = _beforeChild?.getMinIntrinsicWidth(height) ?? 0.0;
-    final afterW = _afterChild?.getMinIntrinsicWidth(height) ?? 0.0;
-    return ui.lerpDouble(beforeW, afterW, _progress)!;
+    _ensurePrepared();
+    return _widthAt(_animation.value * rollingFigureTotalMs);
   }
 
   @override
-  double computeMaxIntrinsicWidth(double height) {
-    final beforeW = _beforeChild?.getMaxIntrinsicWidth(height) ?? 0.0;
-    final afterW = _afterChild?.getMaxIntrinsicWidth(height) ?? 0.0;
-    return ui.lerpDouble(beforeW, afterW, _progress)!;
-  }
+  double computeMaxIntrinsicWidth(double height) =>
+      computeMinIntrinsicWidth(height);
 
   @override
   double computeMinIntrinsicHeight(double width) {
-    final beforeH = _beforeChild?.getMinIntrinsicHeight(width) ?? 0.0;
-    final afterH = _afterChild?.getMinIntrinsicHeight(width) ?? 0.0;
-    return math.max(beforeH, afterH);
+    _ensurePrepared();
+    return _height;
   }
 
   @override
-  double computeMaxIntrinsicHeight(double width) {
-    final beforeH = _beforeChild?.getMaxIntrinsicHeight(width) ?? 0.0;
-    final afterH = _afterChild?.getMaxIntrinsicHeight(width) ?? 0.0;
-    return math.max(beforeH, afterH);
-  }
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
-    final loose = constraints.loosen();
-    final beforeSize = _beforeChild?.getDryLayout(loose) ?? Size.zero;
-    final afterSize = _afterChild?.getDryLayout(loose) ?? Size.zero;
+    _ensurePrepared();
     return constraints.constrain(
-      Size(
-        ui.lerpDouble(beforeSize.width, afterSize.width, _progress)!,
-        math.max(beforeSize.height, afterSize.height),
-      ),
+      Size(_widthAt(_animation.value * rollingFigureTotalMs), _height),
     );
   }
 
   @override
   void performLayout() {
-    final loose = constraints.loosen();
-    final before = _beforeChild;
-    final after = _afterChild;
-    before?.layout(loose, parentUsesSize: true);
-    after?.layout(loose, parentUsesSize: true);
-    final beforeSize = before?.size ?? Size.zero;
-    final afterSize = after?.size ?? Size.zero;
-    final width = ui.lerpDouble(beforeSize.width, afterSize.width, _progress)!;
-    final height = math.max(beforeSize.height, afterSize.height);
-    size = constraints.constrain(Size(width, height));
-    if (before != null) {
-      final dx = _hasAfter ? (size.width - beforeSize.width) / 2 : 0.0;
-      (before.parentData! as _SlotParentData).offset = Offset(
-        dx,
-        (size.height - beforeSize.height) / 2,
-      );
-    }
-    if (after != null) {
-      final dx = _hasBefore ? (size.width - afterSize.width) / 2 : 0.0;
-      (after.parentData! as _SlotParentData).offset = Offset(
-        dx,
-        (size.height - afterSize.height) / 2,
-      );
-    }
+    _ensurePrepared();
+    _laidOutWidth = _widthAt(_animation.value * rollingFigureTotalMs);
+    size = constraints.constrain(Size(_laidOutWidth, _height));
   }
 
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) {
-    final child = _afterChild ?? _beforeChild;
-    if (child == null) return null;
-    final distance = child.getDistanceToActualBaseline(baseline);
-    if (distance == null) return null;
-    return distance + (child.parentData! as _SlotParentData).offset.dy;
+    _ensurePrepared();
+    return _baseline;
+  }
+
+  void _paintSprite(
+    Canvas canvas,
+    _GlyphSprite sprite,
+    double gx,
+    double gy,
+    double dyPx,
+    double scale,
+    double opacity,
+    double blurMix,
+  ) {
+    final atlas = _atlas;
+    final sharpSrc = sprite.sharpSrc;
+    final blurSrc = sprite.blurSrc;
+    if (atlas == null ||
+        sharpSrc == null ||
+        (blurMix < 0.02 && (scale - 1.0).abs() < 0.002 && opacity > 0.99)) {
+      sprite.painter.paint(canvas, Offset(gx, gy + dyPx));
+      return;
+    }
+    final center = Offset(
+      gx + sprite.size.width / 2,
+      gy + sprite.size.height / 2 + dyPx,
+    );
+    final blurAlpha = opacity * math.sqrt(blurMix.clamp(0.0, 1.0));
+    if (blurSrc != null && blurAlpha > 0.01) {
+      _spritePaint.color = const Color(0xFFFFFFFF).withValues(alpha: blurAlpha);
+      canvas.drawImageRect(
+        atlas,
+        blurSrc,
+        Rect.fromCenter(
+          center: center,
+          width: (sprite.size.width + sprite.blurPad * 2) * scale,
+          height: (sprite.size.height + sprite.blurPad * 2) * scale,
+        ),
+        _spritePaint,
+      );
+    }
+    final sharpAlpha = opacity * (1.0 - blurMix);
+    if (sharpAlpha > 0.01) {
+      _spritePaint.color = const Color(
+        0xFFFFFFFF,
+      ).withValues(alpha: sharpAlpha);
+      canvas.drawImageRect(
+        atlas,
+        sharpSrc,
+        Rect.fromCenter(
+          center: center,
+          width: sprite.size.width * scale,
+          height: sprite.size.height * scale,
+        ),
+        _spritePaint,
+      );
+    }
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final before = _beforeChild;
-    if (_paintBefore && before != null) {
-      context.paintChild(
-        before,
-        offset + (before.parentData! as _SlotParentData).offset,
-      );
-    }
-    final after = _afterChild;
-    if (_paintAfter && after != null) {
-      context.paintChild(
-        after,
-        offset + (after.parentData! as _SlotParentData).offset,
-      );
+    _ensurePrepared();
+    final plan = _config.plan;
+    final canvas = context.canvas;
+    final elapsedMs = _animation.value * rollingFigureTotalMs;
+    var x = 0.0;
+
+    for (var i = 0; i < plan.slots.length; i++) {
+      final slot = plan.slots[i];
+      if (!slot.changed) {
+        if (slot.after.isNotEmpty) {
+          final sprite = _sprites[(slot.after, slot.isUnit)]!;
+          sprite.painter.paint(
+            canvas,
+            Offset(offset.dx + x, offset.dy + _baseline - sprite.baseline),
+          );
+          x += sprite.size.width;
+        }
+        continue;
+      }
+
+      final state = plan.evaluate(i, elapsedMs);
+      final beforeSprite = slot.before.isEmpty
+          ? null
+          : _sprites[(slot.before, slot.isUnit)];
+      final afterSprite = slot.after.isEmpty
+          ? null
+          : _sprites[(slot.after, slot.isUnit)];
+      final beforeW = beforeSprite?.size.width ?? 0.0;
+      final afterW = afterSprite?.size.width ?? 0.0;
+      final slotW = ui.lerpDouble(beforeW, afterW, state.widthProgress)!;
+
+      if (beforeSprite != null &&
+          state.outOpacity > 0.01 &&
+          slot.before.trim().isNotEmpty) {
+        final dx = afterSprite != null ? (slotW - beforeW) / 2 : 0.0;
+        _paintSprite(
+          canvas,
+          beforeSprite,
+          offset.dx + x + dx,
+          offset.dy + _baseline - beforeSprite.baseline,
+          state.outDy * beforeSprite.size.height,
+          state.outScale,
+          state.outOpacity,
+          state.outBlur,
+        );
+      }
+
+      if (afterSprite != null &&
+          state.inOpacity > 0.01 &&
+          slot.after.trim().isNotEmpty) {
+        final dx = beforeSprite != null ? (slotW - afterW) / 2 : 0.0;
+        _paintSprite(
+          canvas,
+          afterSprite,
+          offset.dx + x + dx,
+          offset.dy + _baseline - afterSprite.baseline,
+          state.inDy * afterSprite.size.height,
+          state.inScale,
+          state.inOpacity,
+          state.inBlur,
+        );
+      }
+      x += slotW;
     }
   }
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      false;
 }

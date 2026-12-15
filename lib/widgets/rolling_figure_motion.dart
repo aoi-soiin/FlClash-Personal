@@ -1,0 +1,244 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/physics.dart';
+import 'package:flutter/widgets.dart';
+
+const rollingFigureTotalMs = 460.0;
+const rollingFigureWidthMs = 240.0;
+const rollingFigureWidthCurve = Cubic(0.22, 1.0, 0.36, 1.0);
+
+const _staggerMs = 24.0;
+const _maxStaggerSpanMs = 120.0;
+const _exitMs = 150.0;
+const _enterDelayMs = 36.0;
+const _enterFadeMs = 115.0;
+const _enterBlurMs = 140.0;
+const _travel = 0.48;
+const _exitScale = 0.74;
+const _enterStartScale = 0.74;
+
+final _enterSpring = SpringDescription.withDurationAndBounce(
+  duration: const Duration(milliseconds: 250),
+  bounce: 0.28,
+);
+final _enterSim = SpringSimulation(_enterSpring, 0.0, 1.0, 0.0);
+final _unitStart = RegExp(r'[^0-9.,]');
+
+typedef RollingSlotSnapshot = ({
+  String before,
+  String after,
+  bool changed,
+  double widthProgress,
+  double outDy,
+  double outScale,
+  double outOpacity,
+  double outBlur,
+  double inDy,
+  double inScale,
+  double inOpacity,
+  double inBlur,
+});
+
+(String, String) splitRollingLabel(String label) {
+  final split = label.indexOf(_unitStart);
+  return split < 0
+      ? (label, '')
+      : (label.substring(0, split), label.substring(split));
+}
+
+double rollingFigureBlurSigma(double fontSize) =>
+    math.max(0.067 * fontSize, 0.171 * fontSize - 2.1).clamp(0.8, 3.0);
+
+List<String> _chars(String text) =>
+    text.isEmpty ? const [] : text.runes.map(String.fromCharCode).toList();
+
+(String, String, String) _splitDecimal(String number) {
+  final dot = number.indexOf('.');
+  return dot < 0
+      ? (number, '', '')
+      : (number.substring(0, dot), '.', number.substring(dot + 1));
+}
+
+class RollingSlot {
+  const RollingSlot({
+    required this.before,
+    required this.after,
+    required this.isUnit,
+  });
+
+  final String before;
+  final String after;
+  final bool isUnit;
+
+  bool get changed => before != after;
+}
+
+class RollingFigurePlan {
+  const RollingFigurePlan({
+    required this.slots,
+    required this.firstChanged,
+    required this.staggerStepMs,
+  });
+
+  static const empty = RollingFigurePlan(
+    slots: [],
+    firstChanged: 0,
+    staggerStepMs: 0,
+  );
+
+  final List<RollingSlot> slots;
+  final int firstChanged;
+  final double staggerStepMs;
+
+  static void _appendLeftAligned(
+    List<RollingSlot> out,
+    List<String> oldChars,
+    List<String> newChars, {
+    required bool isUnit,
+  }) {
+    final length = math.max(oldChars.length, newChars.length);
+    for (var i = 0; i < length; i++) {
+      out.add(
+        RollingSlot(
+          before: i < oldChars.length ? oldChars[i] : '',
+          after: i < newChars.length ? newChars[i] : '',
+          isUnit: isUnit,
+        ),
+      );
+    }
+  }
+
+  static RollingFigurePlan build(String previous, String current) {
+    final (oldNumber, oldUnit) = splitRollingLabel(previous);
+    final (newNumber, newUnit) = splitRollingLabel(current);
+    final slots = <RollingSlot>[];
+
+    final (oldInt, oldDot, oldFrac) = _splitDecimal(oldNumber);
+    final (newInt, newDot, newFrac) = _splitDecimal(newNumber);
+    _appendLeftAligned(slots, _chars(oldInt), _chars(newInt), isUnit: false);
+    if (oldDot.isNotEmpty || newDot.isNotEmpty) {
+      slots.add(RollingSlot(before: oldDot, after: newDot, isUnit: false));
+    }
+    _appendLeftAligned(slots, _chars(oldFrac), _chars(newFrac), isUnit: false);
+
+    final oldU = _chars(oldUnit);
+    final newU = _chars(newUnit);
+    final minU = math.min(oldU.length, newU.length);
+    var prefix = 0;
+    while (prefix < minU && oldU[prefix] == newU[prefix]) {
+      prefix++;
+    }
+    var suffix = 0;
+    while (prefix + suffix < minU &&
+        oldU[oldU.length - 1 - suffix] == newU[newU.length - 1 - suffix]) {
+      suffix++;
+    }
+    for (var i = 0; i < prefix; i++) {
+      slots.add(RollingSlot(before: newU[i], after: newU[i], isUnit: true));
+    }
+    _appendLeftAligned(
+      slots,
+      oldU.sublist(prefix, oldU.length - suffix),
+      newU.sublist(prefix, newU.length - suffix),
+      isUnit: true,
+    );
+    for (var i = newU.length - suffix; i < newU.length; i++) {
+      slots.add(RollingSlot(before: newU[i], after: newU[i], isUnit: true));
+    }
+
+    var first = -1;
+    var last = -1;
+    for (var i = 0; i < slots.length; i++) {
+      if (slots[i].changed) {
+        if (first < 0) first = i;
+        last = i;
+      }
+    }
+    if (first < 0) {
+      return RollingFigurePlan(slots: slots, firstChanged: 0, staggerStepMs: 0);
+    }
+    final span = last - first;
+    final staggerStepMs = span == 0
+        ? 0.0
+        : math.min(span * _staggerMs, _maxStaggerSpanMs) / span;
+    return RollingFigurePlan(
+      slots: slots,
+      firstChanged: first,
+      staggerStepMs: staggerStepMs,
+    );
+  }
+
+  RollingSlotSnapshot evaluate(int index, double elapsedMs) {
+    final slot = slots[index];
+    if (!slot.changed) {
+      return (
+        before: slot.before,
+        after: slot.after,
+        changed: false,
+        widthProgress: 1.0,
+        outDy: 0.0,
+        outScale: 1.0,
+        outOpacity: 0.0,
+        outBlur: 0.0,
+        inDy: 0.0,
+        inScale: 1.0,
+        inOpacity: 1.0,
+        inBlur: 0.0,
+      );
+    }
+    final startMs = (index - firstChanged) * staggerStepMs;
+    final widthProgress = rollingFigureWidthCurve.transform(
+      ((elapsedMs - startMs) / rollingFigureWidthMs).clamp(0.0, 1.0),
+    );
+    final outT = ((elapsedMs - startMs) / _exitMs).clamp(0.0, 1.0);
+    final outEase = Curves.easeInOutCubic.transform(outT);
+    final outFadeT = ((outT - 0.22) / 0.78).clamp(0.0, 1.0);
+    final outOpacity = slot.before.isEmpty
+        ? 0.0
+        : 1.0 - Curves.easeInOutCubic.transform(outFadeT);
+    final outDy = _travel * outEase;
+    final outScale = ui.lerpDouble(1.0, _exitScale, outEase)!;
+    final outBlur = Curves.easeOut.transform(outT);
+
+    final enterMs = elapsedMs - startMs - _enterDelayMs;
+    if (slot.after.isEmpty || enterMs <= 0) {
+      return (
+        before: slot.before,
+        after: slot.after,
+        changed: true,
+        widthProgress: widthProgress,
+        outDy: outDy,
+        outScale: outScale,
+        outOpacity: outOpacity,
+        outBlur: outBlur,
+        inDy: -_travel,
+        inScale: _enterStartScale,
+        inOpacity: 0.0,
+        inBlur: 1.0,
+      );
+    }
+    final springX = _enterSim.x(enterMs / 1000.0);
+    final overshoot = math.max(0.0, springX - 1.0);
+    return (
+      before: slot.before,
+      after: slot.after,
+      changed: true,
+      widthProgress: widthProgress,
+      outDy: outDy,
+      outScale: outScale,
+      outOpacity: outOpacity,
+      outBlur: outBlur,
+      inDy: -_travel * (1.0 - math.min(1.0, springX)) + overshoot * 0.78,
+      inScale: springX <= 1.0
+          ? ui.lerpDouble(_enterStartScale, 1.0, springX)!
+          : 1.0 + overshoot * 0.85,
+      inOpacity: Curves.easeOut.transform(
+        (enterMs / _enterFadeMs).clamp(0.0, 1.0),
+      ),
+      inBlur:
+          1.0 -
+          Curves.easeOut.transform((enterMs / _enterBlurMs).clamp(0.0, 1.0)),
+    );
+  }
+}

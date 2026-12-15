@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/usage.dart';
@@ -139,11 +140,14 @@ class _AndroidUsageCard extends ConsumerWidget {
               SizedBox(
                 height: 120 * DashboardDensityScope.scaleOf(context),
                 child: recording
-                    ? TickBuilder(
-                        duration: const Duration(minutes: 1),
-                        builder: (_, _) => _PeriodFigures(
-                          range: UsageRange(period, 0, DateTime.now()),
-                          pickerWidth: pickerWidth,
+                    ? RepaintBoundary(
+                        child: TickBuilder(
+                          duration: const Duration(minutes: 1),
+                          builder: (_, _) => _PeriodFigures(
+                            period: period,
+                            now: DateTime.now(),
+                            pickerWidth: pickerWidth,
+                          ),
                         ),
                       )
                     : const _Off(),
@@ -157,11 +161,15 @@ class _AndroidUsageCard extends ConsumerWidget {
 }
 
 class _PeriodFigures extends ConsumerStatefulWidget {
-  const _PeriodFigures({required this.range, required this.pickerWidth});
+  const _PeriodFigures({
+    required this.period,
+    required this.now,
+    required this.pickerWidth,
+  });
 
+  final UsagePeriod period;
+  final DateTime now;
   final double pickerWidth;
-
-  final UsageRange range;
 
   @override
   ConsumerState<_PeriodFigures> createState() => _PeriodFiguresState();
@@ -172,8 +180,14 @@ class _PeriodFiguresState extends ConsumerState<_PeriodFigures> {
 
   @override
   Widget build(BuildContext context) {
-    final range = widget.range;
-    final result = ref.watch(usageTotalProvider(range.from, range.to));
+    final totals = {
+      for (final period in UsagePeriod.values)
+        period: () {
+          final range = UsageRange(period, 0, widget.now);
+          return ref.watch(usageTotalProvider(range.from, range.to));
+        }(),
+    };
+    final result = totals[widget.period]!;
     final l = context.appLocalizations;
     if (result.hasError) return Center(child: Text(l.error));
     final sum = result.value ?? _last;

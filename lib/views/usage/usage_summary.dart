@@ -236,46 +236,48 @@ class UsageBars extends StatelessWidget {
     final primary = context.colorScheme.primary;
     final direct = DashboardColors.of(context).series2;
     final onSelect = this.onSelect;
-    return SizedBox(
-      height: height,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: spacingOf(range, wide: wide),
-        children: [
-          for (final (index, bar) in bars.indexed)
-            Expanded(
-              child: () {
-                final alpha = selected == null || selected == index
-                    ? 1.0
-                    : 0.35;
-                final drawn = UsageBar(
-                  sum: bar,
-                  peak: peak,
-                  height: height,
-                  maxWidth: wide ? 44 : 28,
-                  proxy: primary.withValues(alpha: alpha),
-                  direct: direct.withValues(alpha: alpha),
-                );
-                if (onSelect == null) {
-                  return drawn;
-                }
-                return Semantics(
-                  button: bar.total > 0,
-                  selected: index == selected,
-                  label:
-                      '${usageBarName(context, range, index)}, '
-                      '${dashboardTraffic(bar.total)}',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: bar.total == 0
-                        ? null
-                        : () => onSelect(index == selected ? null : index),
-                    child: drawn,
-                  ),
-                );
-              }(),
-            ),
-        ],
+    return RepaintBoundary(
+      child: SizedBox(
+        height: height,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: spacingOf(range, wide: wide),
+          children: [
+            for (final (index, bar) in bars.indexed)
+              Expanded(
+                child: () {
+                  final alpha = selected == null || selected == index
+                      ? 1.0
+                      : 0.35;
+                  final drawn = UsageBar(
+                    sum: bar,
+                    peak: peak,
+                    height: height,
+                    maxWidth: wide ? 44 : 28,
+                    proxy: primary.withValues(alpha: alpha),
+                    direct: direct.withValues(alpha: alpha),
+                  );
+                  if (onSelect == null) {
+                    return drawn;
+                  }
+                  return Semantics(
+                    button: bar.total > 0,
+                    selected: index == selected,
+                    label:
+                        '${usageBarName(context, range, index)}, '
+                        '${dashboardTraffic(bar.total)}',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: bar.total == 0
+                          ? null
+                          : () => onSelect(index == selected ? null : index),
+                      child: drawn,
+                    ),
+                  );
+                }(),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -637,50 +639,52 @@ class _UsageRing extends StatelessWidget {
     final colors = DashboardColors.of(context);
     final empty = sum.total == 0;
     final percent = sum.proxyPercent;
-    return Semantics(
-      label: empty ? l.usageNoTraffic : l.usageProxyShare(percent),
-      excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: size,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: percent / 100),
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 460),
-          curve: Curves.easeOutCubic,
-          builder: (context, value, child) => CustomPaint(
-            painter: PercentRingPainter(
-              value: value,
-              strokeScale: 1.12,
-              on: context.colorScheme.primary,
-              off: empty ? colors.track : colors.series2,
+    return RepaintBoundary(
+      child: Semantics(
+        label: empty ? l.usageNoTraffic : l.usageProxyShare(percent),
+        excludeSemantics: true,
+        child: SizedBox.square(
+          dimension: size,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: percent / 100),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 460),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, child) => CustomPaint(
+              painter: PercentRingPainter(
+                value: value,
+                strokeScale: 1.12,
+                on: context.colorScheme.primary,
+                off: empty ? colors.track : colors.series2,
+              ),
+              child: child,
             ),
-            child: child,
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(size * 0.22),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RollingFigure(
-                    value: percent,
-                    label: empty ? '—' : '$percent%',
-                    style: AppTextStyle.headline
-                        .of(context, emphasized: true)
-                        .toTabular,
-                  ),
-                  if (!empty)
-                    Text(
-                      l.usageProxy,
-                      style: AppTextStyle.caption2
-                          .of(context)
-                          .copyWith(
-                            color: context.colorScheme.onSurfaceVariant,
-                          ),
+            child: Padding(
+              padding: EdgeInsets.all(size * 0.22),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RollingFigure(
+                      value: percent,
+                      label: empty ? '—' : '$percent%',
+                      style: AppTextStyle.headline
+                          .of(context, emphasized: true)
+                          .toTabular,
                     ),
-                ],
+                    if (!empty)
+                      Text(
+                        l.usageProxy,
+                        style: AppTextStyle.caption2
+                            .of(context)
+                            .copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

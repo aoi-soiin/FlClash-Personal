@@ -1,5 +1,6 @@
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -338,4 +339,41 @@ void main() {
       expect(find.byType(LiquidGlass), findsNothing);
     },
   );
+
+  testWidgets('does not emit haptic feedback on tap or drag', (tester) async {
+    final haptics = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add(call);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    var selected = _Mode.rule;
+    await pumpSlider(
+      tester,
+      value: selected,
+      onChanged: (next) => selected = next,
+    );
+
+    await tester.tap(find.text('Global'));
+    await tester.pumpAndSettle();
+    expect(selected, _Mode.global);
+
+    final start = tester.getCenter(find.text('Global'));
+    final end = tester.getCenter(find.text('Direct'));
+    await tester.dragFrom(start, end - start);
+    await tester.pumpAndSettle();
+
+    expect(haptics, isEmpty);
+  });
 }

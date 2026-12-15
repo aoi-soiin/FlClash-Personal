@@ -35,139 +35,124 @@ Future<void> _pumpFigure(
   );
 }
 
-bool _isRolling(WidgetTester tester, Finder textFinder) {
-  final rollingAncestors = find.ancestor(
-    of: textFinder,
-    matching: find.byType(FractionalTranslation),
-  );
-  return rollingAncestors.evaluate().isNotEmpty;
-}
-
-FractionalTranslation _translationOf(WidgetTester tester, String glyph) {
-  return tester.widget<FractionalTranslation>(
-    find
-        .ancestor(
-          of: find.text(glyph).first,
-          matching: find.byType(FractionalTranslation),
-        )
-        .first,
-  );
-}
-
-ImageFiltered _blurOf(WidgetTester tester, String glyph) {
-  return tester.widget<ImageFiltered>(
-    find
-        .ancestor(
-          of: find.text(glyph).first,
-          matching: find.byType(ImageFiltered),
-        )
-        .first,
-  );
-}
-
 void main() {
-  testWidgets('anchors decimal point and shared unit suffix without clipping', (
-    tester,
-  ) async {
-    await _pumpFigure(tester, value: 41400, label: '41.4 MB');
-    await tester.pumpAndSettle();
+  test('anchors decimal point, shared digits and unit suffix with stagger', () {
+    final early = RollingFigure.debugSample(
+      from: '41.4 MB',
+      to: '15.31 GB',
+      elapsedMs: 60,
+    );
+    expect(
+      early.map((slot) => (slot.before, slot.after, slot.changed)).toList(),
+      [
+        ('4', '1', true),
+        ('1', '5', true),
+        ('.', '.', false),
+        ('4', '3', true),
+        ('', '1', true),
+        (' ', ' ', false),
+        ('M', 'G', true),
+        ('B', 'B', false),
+      ],
+    );
+    expect(early[0].outDy, greaterThan(0));
+    expect(early[0].outBlur, greaterThan(0));
+    expect(early[6].outDy, 0);
+    expect(early[6].inOpacity, 0);
 
-    await _pumpFigure(tester, value: 15310000, label: '15.31 GB');
-    await tester.pump(const Duration(milliseconds: 120));
-
-    expect(
-      find.descendant(
-        of: find.byType(RollingFigure),
-        matching: find.byType(ClipRect),
-      ),
-      findsNothing,
+    final shared = RollingFigure.debugSample(
+      from: '24.9 MB',
+      to: '13.92 GB',
+      elapsedMs: 120,
     );
-    expect(_isRolling(tester, find.text('.')), isFalse);
-    expect(_isRolling(tester, find.text('B')), isFalse);
-    expect(
-      find.descendant(
-        of: find.byType(RollingFigure),
-        matching: find.byType(ImageFiltered),
-      ),
-      findsWidgets,
-    );
-
-    await tester.pumpAndSettle();
-    expect(find.text('15.31 GB'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(RollingFigure),
-        matching: find.byType(ImageFiltered),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(RollingFigure),
-        matching: find.byType(FractionalTranslation),
-      ),
-      findsNothing,
-    );
+    expect(shared[2].changed, isFalse);
+    expect(shared[3].changed, isFalse);
+    expect(shared[7].changed, isFalse);
   });
 
-  testWidgets('staggers rolling wave from left to right', (tester) async {
-    await _pumpFigure(tester, value: 41400, label: '41.4 MB');
-    await tester.pumpAndSettle();
+  test('rolls uniformly top-down with elastic spring overshoot landing', () {
+    for (final (from, to) in [
+      ('41.4 MB', '15.31 GB'),
+      ('15.31 GB', '41.4 MB'),
+    ]) {
+      final mid = RollingFigure.debugSample(from: from, to: to, elapsedMs: 90);
+      expect(mid.first.outDy, greaterThan(0));
+      expect(mid.first.inDy, lessThan(0));
+      expect(mid.first.inBlur, greaterThan(0));
 
-    await _pumpFigure(tester, value: 15310000, label: '15.31 GB');
-    await tester.pump(const Duration(milliseconds: 50));
+      final peak = RollingFigure.debugSample(
+        from: from,
+        to: to,
+        elapsedMs: 215,
+      );
+      expect(peak.first.inDy, greaterThan(0));
+      expect(peak.first.inScale, greaterThan(1.0));
+      expect(peak.first.inBlur, 0);
+      expect(peak.first.inOpacity, 1);
 
-    expect(_translationOf(tester, '4').translation.dy, greaterThan(0));
-    expect(_blurOf(tester, '4').enabled, isTrue);
-    expect(_translationOf(tester, 'M').translation.dy, 0);
-    expect(_blurOf(tester, 'M').enabled, isFalse);
-
-    await tester.pump(const Duration(milliseconds: 180));
-    expect(_translationOf(tester, 'G').translation.dy, lessThan(0));
-    expect(_blurOf(tester, 'G').enabled, isTrue);
-
-    await tester.pumpAndSettle();
-    expect(find.text('15.31 GB'), findsOneWidget);
+      final settled = RollingFigure.debugSample(
+        from: from,
+        to: to,
+        elapsedMs: 460,
+      );
+      expect(settled.first.inDy.abs(), lessThan(0.005));
+      expect((settled.first.inScale - 1.0).abs(), lessThan(0.005));
+      expect(settled.first.outOpacity, 0);
+    }
   });
 
-  testWidgets('rolls uniformly top-down for both increases and decreases', (
+  testWidgets(
+    'animates with zero per-frame widget rebuilds and zero ImageFiltered layers',
+    (tester) async {
+      await _pumpFigure(tester, value: 41400, label: '41.4 MB');
+      await tester.pumpAndSettle();
+
+      await _pumpFigure(tester, value: 15310000, label: '15.31 GB');
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.byType(ClipRect), findsNothing);
+      expect(find.bySemanticsLabel('15.31 GB'), findsOneWidget);
+
+      var midFrameRebuilds = 0;
+      final previousCallback = debugOnRebuildDirtyWidget;
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        midFrameRebuilds++;
+        previousCallback?.call(element, builtOnce);
+      };
+      try {
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      } finally {
+        debugOnRebuildDirtyWidget = previousCallback;
+      }
+      expect(midFrameRebuilds, 0);
+
+      await tester.pumpAndSettle();
+      expect(find.text('15.31 GB'), findsOneWidget);
+    },
+  );
+
+  testWidgets('smoothly glides width and works inside IntrinsicHeight', (
     tester,
   ) async {
-    await _pumpFigure(tester, value: 41400, label: '41.4 MB');
-    await tester.pumpAndSettle();
-
-    await _pumpFigure(tester, value: 15310000, label: '15.31 GB');
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(_translationOf(tester, '4').translation.dy, greaterThan(0));
-    expect(_translationOf(tester, '1').translation.dy, lessThan(0));
-    await tester.pumpAndSettle();
-
-    await _pumpFigure(tester, value: 41400, label: '41.4 MB');
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(_translationOf(tester, '1').translation.dy, greaterThan(0));
-    expect(_translationOf(tester, '4').translation.dy, lessThan(0));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('keeps unchanged digits stationary and smoothly glides width', (
-    tester,
-  ) async {
-    await _pumpFigure(tester, value: 24900, label: '24.9 MB');
-    await tester.pumpAndSettle();
-
-    await _pumpFigure(tester, value: 13920000, label: '13.92 GB');
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(_isRolling(tester, find.text('.')), isFalse);
-    expect(_isRolling(tester, find.text('9')), isFalse);
-    expect(_isRolling(tester, find.text('B')), isFalse);
-    await tester.pumpAndSettle();
-
-    await _pumpFigure(tester, value: 0, label: '0 B');
+    await _pumpFigure(
+      tester,
+      value: 0,
+      label: '0 B',
+      wrapIntrinsicHeight: true,
+    );
     await tester.pumpAndSettle();
     final compactWidth = tester.getSize(find.byType(RollingFigure)).width;
 
-    await _pumpFigure(tester, value: 41400, label: '41.4 MB');
-    await tester.pump(const Duration(milliseconds: 130));
+    await _pumpFigure(
+      tester,
+      value: 41400,
+      label: '41.4 MB',
+      wrapIntrinsicHeight: true,
+    );
+    await tester.pump(const Duration(milliseconds: 120));
     final midWidth = tester.getSize(find.byType(RollingFigure)).width;
     await tester.pumpAndSettle();
     final fullWidth = tester.getSize(find.byType(RollingFigure)).width;
@@ -176,54 +161,24 @@ void main() {
     expect(midWidth, lessThan(fullWidth));
   });
 
-  testWidgets(
-    'supports IntrinsicHeight, rapid updates and disabled animations',
-    (tester) async {
-      await _pumpFigure(
-        tester,
-        value: 1024,
-        label: '1 KB',
-        wrapIntrinsicHeight: true,
-      );
-      await tester.pumpAndSettle();
+  testWidgets('handles rapid updates and disabled animations cleanly', (
+    tester,
+  ) async {
+    await _pumpFigure(tester, value: 1024, label: '1 KB');
+    await tester.pumpAndSettle();
 
-      await _pumpFigure(
-        tester,
-        value: 1048576,
-        label: '1 MB',
-        wrapIntrinsicHeight: true,
-      );
-      await tester.pump(const Duration(milliseconds: 30));
-      await _pumpFigure(
-        tester,
-        value: 1024,
-        label: '1 KB',
-        wrapIntrinsicHeight: true,
-      );
-      await tester.pump();
-      expect(find.text('1 KB'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(RollingFigure),
-          matching: find.byType(FractionalTranslation),
-        ),
-        findsNothing,
-      );
+    await _pumpFigure(tester, value: 1048576, label: '1 MB');
+    await tester.pump(const Duration(milliseconds: 30));
+    await _pumpFigure(tester, value: 1024, label: '1 KB');
+    await tester.pump();
+    expect(find.text('1 KB'), findsOneWidget);
 
-      await _pumpFigure(
-        tester,
-        value: 4096,
-        label: '4 KB',
-        disableAnimations: true,
-      );
-      expect(find.text('4 KB'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(RollingFigure),
-          matching: find.byType(FractionalTranslation),
-        ),
-        findsNothing,
-      );
-    },
-  );
+    await _pumpFigure(
+      tester,
+      value: 4096,
+      label: '4 KB',
+      disableAnimations: true,
+    );
+    expect(find.text('4 KB'), findsOneWidget);
+  });
 }
