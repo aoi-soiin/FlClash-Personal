@@ -5045,4 +5045,7 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get upstreamProject => '原项目';
 }

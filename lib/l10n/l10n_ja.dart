@@ -5091,4 +5091,7 @@ class AppLocalizationsJa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get upstreamProject => '元のプロジェクト';
 }

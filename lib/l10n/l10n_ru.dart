@@ -5337,4 +5337,7 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get upstreamProject => 'Исходный проект';
 }

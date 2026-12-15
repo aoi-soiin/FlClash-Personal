@@ -112,6 +112,7 @@ class Request {
     UpdateChannel channel, {
     required String installedVersion,
   }) async {
+    if (!appUpdatesEnabled) return null;
     final release = await newestRelease(channel);
     final remote = ReleaseVersion.tryParse(release['tag_name'] as String);
     final installed = installedReleaseVersion(installedVersion);
@@ -119,6 +120,10 @@ class Request {
   }
 
   Future<Map<String, dynamic>> newestRelease(UpdateChannel channel) {
+    if (!appUpdatesEnabled) {
+      return Future.error(StateError('App updates are disabled'));
+    }
+    if (updateRepository != repository) return latestRelease();
     return switch (channel) {
       UpdateChannel.stable => latestRelease(),
       UpdateChannel.pre => newestOfAllReleases(),
@@ -132,7 +137,7 @@ class Request {
     try {
       for (var page = 1; page <= _releasePages; page++) {
         final response = await dio.get<List<dynamic>>(
-          'https://api.github.com/repos/$repository/releases',
+          'https://api.github.com/repos/$updateRepository/releases',
           queryParameters: {'per_page': _releasesPerPage, 'page': page},
           options: Options(responseType: ResponseType.json),
         );
@@ -161,7 +166,7 @@ class Request {
       );
     }
     final response = await dio.get<String>(
-      'https://github.com/$repository/releases.atom',
+      'https://github.com/$updateRepository/releases.atom',
       options: Options(responseType: ResponseType.plain),
     );
     for (final tag in _candidates(releaseTagsOfFeed(response.data ?? ''))) {
@@ -199,7 +204,7 @@ class Request {
   Future<Map<String, dynamic>> latestRelease() async {
     try {
       final response = await dio.get<Map<String, dynamic>>(
-        'https://api.github.com/repos/$repository/releases/latest',
+        'https://api.github.com/repos/$updateRepository/releases/latest',
         options: Options(responseType: ResponseType.json),
       );
       return response.data!;
@@ -210,7 +215,7 @@ class Request {
       );
     }
     final response = await dio.get<void>(
-      'https://github.com/$repository/releases/latest',
+      'https://github.com/$updateRepository/releases/latest',
       options: Options(
         followRedirects: false,
         validateStatus: (status) => status != null && status < 400,
@@ -232,6 +237,9 @@ class Request {
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
   }) async {
+    if (!appUpdatesEnabled) {
+      throw StateError('App updates are disabled');
+    }
     final checksums = updateChecksumsName(tag);
     final sums = await _releaseFile(
       checksums,

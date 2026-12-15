@@ -139,6 +139,23 @@ void main() {
   });
 
   group('installedVersionLabel', () {
+    test('personal revisions display only the package version', () {
+      expect(
+        installedVersionLabel('0.9.6', builtTag: 'v0.9.6-personal.2'),
+        'v0.9.6',
+      );
+      expect(
+        installedVersionName('0.9.6', builtTag: 'v0.9.6-personal.2'),
+        '0.9.6',
+      );
+      expect(
+        installedReleaseVersion('0.9.6', builtTag: 'v0.9.6-personal.2'),
+        greaterThan(
+          installedReleaseVersion('0.9.6', builtTag: 'v0.9.6-personal.1'),
+        ),
+      );
+    });
+
     test('names a prerelease by the tag it was built from', () {
       expect(
         installedVersionLabel('1.2.0', builtTag: 'v1.2.0-pre.3+1'),

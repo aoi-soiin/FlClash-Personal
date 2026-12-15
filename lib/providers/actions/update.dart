@@ -15,6 +15,9 @@ class UpdateAction extends _$UpdateAction {
   /// The only way in: whatever is already going on answers it, so there is
   /// never a second request, prompt or download.
   Future<UpdateCheckOutcome> checkUpdate({bool user = false}) {
+    if (!appUpdatesEnabled) {
+      return Future.value(UpdateCheckOutcome.settled);
+    }
     switch (_state) {
       case UpdateChecking(user: final asked):
         if (user && !asked) {
@@ -40,8 +43,11 @@ class UpdateAction extends _$UpdateAction {
   Future<UpdateCheckOutcome> _check() async {
     Map<String, dynamic>? release;
     try {
+      final channel = updateRepository != repository
+          ? UpdateChannel.stable
+          : ref.read(appSettingProvider).updateChannel;
       release = await request.checkForUpdate(
-        ref.read(appSettingProvider).updateChannel,
+        channel,
         installedVersion: globalState.packageInfo.version,
       );
     } catch (error) {
@@ -124,6 +130,7 @@ class UpdateAction extends _$UpdateAction {
 
   /// Downloads the latest release for this build even when it is not newer.
   Future<void> testDownload() async {
+    if (!appUpdatesEnabled) return;
     final asset = selfUpdateAsset;
     if (asset == null || _state is! UpdateIdle) return;
     _state = const UpdateChecking(user: true);
@@ -190,11 +197,13 @@ class UpdateAction extends _$UpdateAction {
   }
 
   void _openReleasePage(String tag) {
+    if (!appUpdatesEnabled) return;
     unawaited(openReleasePage(tag));
   }
 
   /// Called only from `Idle`, or from the test fetch that holds `Checking`.
   Future<void> _download(String tag, String name) async {
+    if (!appUpdatesEnabled) return;
     final cancelToken = CancelToken();
     _cancelToken = cancelToken;
     _state = UpdateDownloading(tag);
@@ -265,6 +274,7 @@ class UpdateAction extends _$UpdateAction {
   }
 
   Future<void> install() async {
+    if (!appUpdatesEnabled) return;
     final download = _state;
     if (download is! UpdateReady) return;
     if (system.isAndroid) {

@@ -6,6 +6,14 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val flagTest = providers.gradleProperty("flagTest")
+    .map { it.toBooleanStrict() }
+    .getOrElse(false)
+val previewTest = providers.gradleProperty("previewTest")
+    .map { it.toBooleanStrict() }
+    .getOrElse(false)
+val customPersonalBuild = flagTest || previewTest
+
 val localProperties = Properties().apply {
     val localPropertiesFile = rootProject.file("local.properties")
     if (localPropertiesFile.exists()) {
@@ -33,7 +41,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.follow.clash"
+        applicationId = when {
+            previewTest -> "com.follow.clash.v096test"
+            flagTest -> "com.follow.clash.flagtest"
+            else -> "com.follow.clash"
+        }
+        manifestPlaceholders["appLabel"] = if (previewTest) "FlClash 0.9.6" else "@string/app_name"
         minSdk = flutter.minSdkVersion
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = flutter.versionCode
@@ -60,13 +73,15 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
-            applicationIdSuffix = ".dev"
+            applicationIdSuffix = if (customPersonalBuild) null else ".dev"
         }
 
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (hasReleaseSigning) {
+            if (customPersonalBuild) {
+                signingConfig = signingConfigs.getByName("debug")
+            } else if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
                 signingConfig = signingConfigs.getByName("debug")

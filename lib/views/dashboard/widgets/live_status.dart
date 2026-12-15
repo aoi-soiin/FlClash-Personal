@@ -114,7 +114,8 @@ typedef LiveStatusSource = ({WatchStatuses watch, List<LiveStatus> previews});
 
 const liveStatusSources = <LiveStatusSource>[
   (watch: watchServiceFaultStatuses, previews: serviceFaultStatusPreviews),
-  (watch: watchUpdateStatuses, previews: updateStatusPreviews),
+  if (appUpdatesEnabled)
+    (watch: watchUpdateStatuses, previews: updateStatusPreviews),
   (watch: watchMitmConsentStatuses, previews: mitmConsentStatusPreviews),
   (watch: watchConfigWarningStatuses, previews: configWarningStatusPreviews),
   (watch: watchTailnetStatuses, previews: tailnetStatusPreviews),
