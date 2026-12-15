@@ -17,19 +17,16 @@ import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/status_card.dart';
 import 'package:fl_clash/views/dashboard/widgets/su_access_glow.dart';
+import 'package:fl_clash/widgets/local_country_flag.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vector_graphics/vector_graphics_compat.dart'
-    show RenderingStrategy;
 
 import '../../helpers/core_mocks.dart';
 import '../../helpers/glyph_finders.dart';
@@ -73,7 +70,7 @@ class _HeldFlags extends CachingAssetBundle {
 
   @override
   Future<ByteData> load(String key) async {
-    if (key.startsWith('packages/circle_flags/')) await release.future;
+    if (key.startsWith('assets/images/flags/')) await release.future;
     return rootBundle.load(key);
   }
 }
@@ -231,23 +228,14 @@ Finder _badge() => find.descendant(
 );
 
 Finder _flag(String code) => find.byWidgetPredicate(
-  (widget) => widget is SvgPicture && widget.semanticsLabel == code,
+  (widget) =>
+      widget is LocalCountryFlag &&
+      widget.countryCode?.toUpperCase() == code.toUpperCase(),
 );
 
-Finder _checkingRing() =>
-    find.descendant(of: _badge(), matching: find.byType(ActivityIndicator));
-
-Finder _badgeSkeleton() =>
-    find.descendant(of: _badge(), matching: find.byType(SkeletonPill));
-
-Finder _markShadow() => find.descendant(
+Finder _badgePlaceholder() => find.descendant(
   of: _badge(),
-  matching: find.byWidgetPredicate(
-    (widget) => switch (widget) {
-      DecoratedBox(decoration: ShapeDecoration(shadows: _?)) => true,
-      _ => false,
-    },
-  ),
+  matching: find.byType(LocalCountryFlagPlaceholder),
 );
 
 double _rootGlow(WidgetTester tester) {
@@ -261,15 +249,6 @@ double _rootGlow(WidgetTester tester) {
   );
   return (paint.painter! as dynamic).opacity as double;
 }
-
-double _ringOpacity(WidgetTester tester) => tester
-    .widget<FadeTransition>(
-      find
-          .ancestor(of: _checkingRing(), matching: find.byType(FadeTransition))
-          .first,
-    )
-    .opacity
-    .value;
 
 DashboardChip _chip(WidgetTester tester, String label) =>
     tester.widget<DashboardChip>(
@@ -342,10 +321,7 @@ void main() {
       await tester.pump();
 
       expect(find.text(_ip), findsOneWidget);
-      expect(
-        tester.widget<SvgPicture>(_flag('GB')).renderingStrategy,
-        RenderingStrategy.raster,
-      );
+      expect(_flag('GB'), findsOneWidget);
       expect(_chip(tester, 'Home').tone, DashboardChipTone.idle);
       expect(find.bySemanticsLabel(RegExp('Residential')), findsOneWidget);
       expect(_chip(tester, 'Good').tone, DashboardChipTone.ok);
@@ -552,19 +528,11 @@ void main() {
       await tester.pump();
 
       expect(find.byType(SkeletonPill), findsNWidgets(3));
-      expect(
-        find.descendant(of: _badge(), matching: find.byType(SkeletonPill)),
-        findsNothing,
-      );
       expect(find.text('Organization'), findsOneWidget);
       expect(find.byType(SkeletonText), findsOneWidget);
       expect(tester.widget<PressRegion>(_badge()).onTap, isNull);
-      expect(_checkingRing(), findsOneWidget);
+      expect(tester.widget<LocalCountryFlag>(_flag('GB')).refreshing, isTrue);
       final flagSize = tester.getSize(_flag('GB'));
-      expect(
-        tester.getSize(_checkingRing()).width,
-        greaterThan(flagSize.width),
-      );
 
       quality.complete(_residential);
       await tester.pumpAndSettle();
@@ -574,7 +542,7 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Good'), findsOneWidget);
       expect(find.text('Example Broadband'), findsOneWidget);
-      expect(_checkingRing(), findsNothing);
+      expect(tester.widget<LocalCountryFlag>(_flag('GB')).refreshing, isFalse);
       expect(tester.getSize(_flag('GB')), flagSize);
       expect(tester.widget<PressRegion>(_badge()).onTap, isNotNull);
     });
@@ -603,34 +571,36 @@ void main() {
       _verifyProbed(mocks.api, times: 2);
     });
 
-    testWidgets('keeps the skeleton until its flag is drawn', (tester) async {
+    testWidgets('keeps the placeholder until its local flag loads', (
+      tester,
+    ) async {
       final flags = _HeldFlags();
       await tester.pumpWidget(
         DefaultAssetBundle(
           bundle: flags,
-          child: _app((_, _) async => _residential),
+          child: _app((_, _) async => _residential, countryCode: 'CA'),
         ),
       );
       await tester.pump();
 
-      expect(_badgeSkeleton(), findsOneWidget);
-      final held = tester.getSize(_badgeSkeleton());
-      expect(_markShadow(), findsNothing);
+      expect(_badgePlaceholder(), findsOneWidget);
+      final held = tester.getSize(_badgePlaceholder());
 
       flags.release.complete();
       await tester.runAsync(() => Future<void>.delayed(commonDuration));
       await tester.pump();
 
-      expect(_badgeSkeleton(), findsNothing);
-      expect(tester.getSize(_markShadow()), held);
+      expect(_badgePlaceholder(), findsNothing);
+      expect(tester.getSize(_flag('CA')), held);
     });
 
-    testWidgets('has a flag asset for the country, or a globe', (tester) async {
-      Future<ByteData> flag(String code) =>
-          rootBundle.load('packages/circle_flags/assets/svg/$code.svg');
+    testWidgets('has a local flag asset for the country, or a globe', (
+      tester,
+    ) async {
       await tester.runAsync(() async {
-        for (final code in ['cn', 'gb', 'hk', 'jp', 'sg', 'tw', 'us']) {
-          expect((await flag(code)).lengthInBytes, isPositive);
+        for (final code in ['CN', 'GB', 'HK', 'JP', 'SG', 'TW', 'US']) {
+          final asset = localCountryFlags[code]!;
+          expect((await rootBundle.load(asset.path)).lengthInBytes, isPositive);
         }
       });
 
@@ -667,65 +637,21 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('fades the ring of a check in and out around a still flag', (
+    testWidgets('sweeps the flag while checking and settles afterwards', (
       tester,
     ) async {
       await tester.pumpWidget(movableApp());
       await load(tester);
       await tester.pumpAndSettle();
-      expect(_checkingRing(), findsNothing);
-
-      var flagPaints = 0;
-      debugProfilePaintsEnabled = true;
-      debugOnProfilePaint = (object) {
-        if ('${object.runtimeType}' == 'RenderVectorGraphic') {
-          flagPaints++;
-        }
-      };
-      try {
-        ipsOf(tester).recheck();
-        await tester.pump();
-        expect(flagPaints, isPositive);
-        await tester.pump(const Duration(milliseconds: 50));
-        flagPaints = 0;
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(_ringOpacity(tester), inExclusiveRange(0, 1));
-        expect(flagPaints, 0);
-      } finally {
-        debugProfilePaintsEnabled = false;
-        debugOnProfilePaint = null;
-      }
-      await tester.pump(commonDuration);
-      expect(_ringOpacity(tester), 1);
-
-      ipsOf(tester).moveTo('GB');
-      await tester.pump();
-      await tester.pump(commonDuration ~/ 2);
-      expect(_ringOpacity(tester), inExclusiveRange(0, 1));
-
-      await tester.pumpAndSettle();
-      expect(_checkingRing(), findsNothing);
-    });
-
-    testWidgets('takes a ring back from where it got to', (tester) async {
-      await tester.pumpWidget(movableApp());
-      await load(tester);
-      await tester.pumpAndSettle();
+      expect(tester.widget<LocalCountryFlag>(_flag('GB')).refreshing, isFalse);
 
       ipsOf(tester).recheck();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 60));
-      final reached = _ringOpacity(tester);
-      expect(reached, inExclusiveRange(0, 0.6));
+      expect(tester.widget<LocalCountryFlag>(_flag('GB')).refreshing, isTrue);
 
       ipsOf(tester).moveTo('GB');
-      await tester.pump();
-      expect(_ringOpacity(tester), closeTo(reached, 0.01));
-      await tester.pump(const Duration(milliseconds: 30));
-      expect(_ringOpacity(tester), lessThan(reached));
-
       await tester.pumpAndSettle();
-      expect(_checkingRing(), findsNothing);
+      expect(tester.widget<LocalCountryFlag>(_flag('GB')).refreshing, isFalse);
     });
 
     testWidgets('holds the place of its flag until a country is known', (
@@ -737,12 +663,9 @@ void main() {
       ipsOf(tester).search();
       await tester.pump();
 
+      expect(_badgePlaceholder(), findsOneWidget);
       expect(
-        find.descendant(of: _badge(), matching: find.byType(SkeletonPill)),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: _badge(), matching: find.byType(SvgPicture)),
+        find.descendant(of: _badge(), matching: find.byType(LocalCountryFlag)),
         findsNothing,
       );
     });
@@ -756,33 +679,28 @@ void main() {
 
       expect(find.byGlyph(AppGlyphs.proxies), findsOneWidget);
       expect(
-        find.descendant(of: _badge(), matching: find.byType(SvgPicture)),
+        find.descendant(of: _badge(), matching: find.byType(LocalCountryFlag)),
         findsNothing,
       );
     });
 
-    testWidgets('checks an address without a country around its globe', (
+    testWidgets('checks an address without a country with its globe', (
       tester,
     ) async {
       final quality = Completer<IpQuality>();
       await tester.pumpWidget(_app((_, _) => quality.future, countryCode: ''));
       await tester.pump();
 
-      expect(_badgeSkeleton(), findsNothing);
+      expect(_badgePlaceholder(), findsNothing);
       expect(find.byGlyph(AppGlyphs.proxies), findsOneWidget);
-      expect(_checkingRing(), findsOneWidget);
     });
 
     testWidgets('drops its flag for a country that has none', (tester) async {
       await tester.pumpWidget(movableApp());
-      // A flag no other test mounts, so none has left it loading in the cache.
       await tester.pump();
       ipsOf(tester).moveTo('JP');
       await load(tester);
-      expect(
-        find.descendant(of: _flag('JP'), matching: find.byType(FittedBox)),
-        findsOneWidget,
-      );
+      expect(_flag('JP'), findsOneWidget);
 
       ipsOf(tester).moveTo('T1');
       await load(tester);

@@ -341,8 +341,7 @@ void main() {
         expect((await upgrade(6)).primaryColor, 0xFF007AFF);
       });
 
-      test('moves a stored classic status card to the bloom style, and '
-          'keeps one picked afterwards', () async {
+      test('keeps classic status card style through upgrade', () async {
         final configMap = _createConfigMap()
           ..['appSettingProps'] = {'statusCardStyle': 'classic'};
         final store = _FakeMigrationStore(
@@ -353,8 +352,8 @@ void main() {
 
         final moved = await Migration(store: store).run();
 
-        expect(moved.appSettingProps.statusCardStyle, StatusCardStyle.bloom);
-        expect(store.savedConfig, moved);
+        expect(moved.appSettingProps.statusCardStyle, StatusCardStyle.classic);
+        expect(store.savedConfig, isNull);
 
         final later = _FakeMigrationStore(
           configMap: jsonDecode(
@@ -491,7 +490,7 @@ void main() {
         final config = await Migration(store: store).run();
 
         expect(config.themeProps, defaultThemeProps);
-        expect(config.appSettingProps.statusCardStyle, StatusCardStyle.bloom);
+        expect(config.appSettingProps.statusCardStyle, StatusCardStyle.classic);
         expect(store.upgradeVersion, Migration.upgradeVersion);
         expect(
           store.events.where((event) => event == 'saveConfig'),

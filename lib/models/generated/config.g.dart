@@ -25,8 +25,12 @@ _AppSettingProps _$AppSettingPropsFromJson(
       ? defaultDashboardSlots
       : dashboardSlotsFromJson(json['dashboardSlots'] as List?),
   statusCardStyle:
-      $enumDecodeNullable(_$StatusCardStyleEnumMap, json['statusCardStyle']) ??
-      StatusCardStyle.bloom,
+      $enumDecodeNullable(
+        _$StatusCardStyleEnumMap,
+        json['statusCardStyle'],
+        unknownValue: StatusCardStyle.classic,
+      ) ??
+      StatusCardStyle.classic,
   statusCardExitAddress: json['statusCardExitAddress'] as bool? ?? true,
   memoryTrend: json['memoryTrend'] as bool? ?? false,
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? false,
@@ -155,10 +159,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'requestsView': instance.requestsView,
     };
 
-const _$StatusCardStyleEnumMap = {
-  StatusCardStyle.classic: 'classic',
-  StatusCardStyle.bloom: 'bloom',
-};
+const _$StatusCardStyleEnumMap = {StatusCardStyle.classic: 'classic'};
 
 const _$TabAnimationEnumMap = {
   TabAnimation.slide: 'slide',

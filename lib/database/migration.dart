@@ -234,9 +234,8 @@ Config _followDefaultColor(Config config) {
   );
 }
 
-// The 0.9.6 pre-releases stored their default, classic, picked or not.
 Config _adoptBloomStatusCard(Config config) =>
-    config.copyWith.appSettingProps(statusCardStyle: StatusCardStyle.bloom);
+    config.copyWith.appSettingProps(statusCardStyle: StatusCardStyle.classic);
 
 // Releases stored sidebar blur on while its switch stayed hidden.
 Config _turnOffSidebarBlur(Config config) =>

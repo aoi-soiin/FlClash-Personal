@@ -7,12 +7,16 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/widgets/outbound_info_reveal.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'current_outbound_exit.dart';
 import 'status_metrics.dart';
+
+bool get _androidDashboard =>
+    system.isAndroid || const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
@@ -219,11 +223,15 @@ class _Cells extends StatelessWidget {
         Flexible(
           child: _Cell(
             label: appLocalizations.ipOrganization,
-            value: organization != null
-                ? _CellText(organization)
-                : loading
-                ? SkeletonText(width: 96, style: _cellStyle(context))
-                : const _Placeholder(),
+            value: OutboundInfoReveal(
+              identity: (organization, loading),
+              enabled: _androidDashboard,
+              child: organization != null
+                  ? _CellText(organization)
+                  : loading
+                  ? SkeletonText(width: 96, style: _cellStyle(context))
+                  : const _Placeholder(),
+            ),
           ),
         ),
       ],

@@ -17,21 +17,11 @@ import 'su_access_glow.dart';
 
 typedef _Button = ({double size, double slot, double end});
 
-_Button _buttonOf(StatusCardStyle style, DashboardDensity density) =>
-    switch ((density, style)) {
-      (DashboardDensity.standard, _) => (size: 104, slot: 120, end: 22),
-      (DashboardDensity.compact, _) => (size: 84, slot: 100, end: 20),
-      (DashboardDensity.mobile, StatusCardStyle.classic) => (
-        size: 88,
-        slot: 88,
-        end: 16,
-      ),
-      (DashboardDensity.mobile, StatusCardStyle.bloom) => (
-        size: 100,
-        slot: 100,
-        end: 18,
-      ),
-    };
+_Button _buttonOf(DashboardDensity density) => switch (density) {
+  DashboardDensity.standard => (size: 104, slot: 120, end: 22),
+  DashboardDensity.compact => (size: 84, slot: 100, end: 20),
+  DashboardDensity.mobile => (size: 88, slot: 88, end: 16),
+};
 
 CookieBackdrop _cookieOf(DashboardDensity density, {required bool running}) {
   final (size, end, top) = switch (density) {
@@ -42,12 +32,12 @@ CookieBackdrop _cookieOf(DashboardDensity density, {required bool running}) {
   return CookieBackdrop(running: running, size: size, end: end, top: top);
 }
 
-/// The card with the start button. Its [StatusCardStyle] sets how it looks;
-/// whether the exit address is looked up sets what it says.
+/// The card with the start button. Whether the exit address is looked up sets
+/// what it says.
 class StatusCard extends ConsumerWidget {
   const StatusCard({super.key, this.style, this.preview = false});
 
-  /// Drawn in place of the saved style.
+  /// Kept for compatibility with callers passing a style.
   final StatusCardStyle? style;
 
   /// A preview shows an example exit address and looks nothing up.
@@ -56,10 +46,6 @@ class StatusCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final density = DashboardDensityScope.of(context);
-    final saved = ref.watch(
-      appSettingProvider.select((state) => state.statusCardStyle),
-    );
-    final style = this.style ?? saved;
     final exitAddress = ref.watch(
       appSettingProvider.select((state) => state.statusCardExitAddress),
     );
@@ -76,7 +62,7 @@ class StatusCard extends ConsumerWidget {
         ref.watch(androidServiceViewProvider.select((s) => s.animation)) ??
         running;
     final metrics = statusMetricsOf(density);
-    final button = _buttonOf(style, density);
+    final button = _buttonOf(density);
     final shape = AppShape.all(dashboardCardRadius(density));
     final header = StatusCardHeader(running: running, suspended: suspended);
     final content = Stack(
@@ -84,14 +70,7 @@ class StatusCard extends ConsumerWidget {
         Positioned.fill(
           child: ClipRSuperellipse(
             borderRadius: AppRadius.all(dashboardCardRadius(density)),
-            child: switch (style) {
-              StatusCardStyle.classic => _cookieOf(density, running: animate),
-              StatusCardStyle.bloom => GlowBackdrop(
-                running: animate,
-                centerFromEnd: button.end + button.slot / 2,
-                buttonSize: button.size,
-              ),
-            },
+            child: _cookieOf(density, running: animate),
           ),
         ),
         Row(
@@ -117,18 +96,11 @@ class StatusCard extends ConsumerWidget {
               child: SizedBox(
                 width: button.slot,
                 child: Center(
-                  child: switch (style) {
-                    StatusCardStyle.classic => OutboundStartToggle(
-                      size: button.size,
-                      running: animate,
-                      suspended: suspended,
-                    ),
-                    StatusCardStyle.bloom => BloomStartToggle(
-                      size: button.size,
-                      running: animate,
-                      suspended: suspended,
-                    ),
-                  },
+                  child: OutboundStartToggle(
+                    size: button.size,
+                    running: animate,
+                    suspended: suspended,
+                  ),
                 ),
               ),
             ),

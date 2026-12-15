@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
@@ -9,23 +7,18 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/widgets/local_country_flag.dart';
+import 'package:fl_clash/widgets/outbound_info_reveal.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:vector_graphics/vector_graphics_compat.dart'
-    show RenderingStrategy;
 
 import 'card.dart';
 
-const _ipChipGap = 4.0;
+bool get _androidDashboard =>
+    system.isAndroid || const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
 
-const _flagMask =
-    '<mask id="a"><circle cx="256" cy="256" r="256" fill="#fff"/></mask>'
-    '<g mask="url(#a)">';
-const _flagClip =
-    '<clipPath id="a"><circle cx="256" cy="256" r="256"/></clipPath>'
-    '<g clip-path="url(#a)">';
+const _ipChipGap = 4.0;
 
 double outboundExitHeight(
   BuildContext context, {
@@ -133,25 +126,42 @@ class OutboundExitRow extends StatelessWidget {
                     ipStyle.leading * DashboardDensityScope.scaleOf(context),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: ip,
+                  child: OutboundInfoReveal(
+                    identity: info?.ip ?? (failed ? 'failed' : 'loading'),
+                    enabled: _androidDashboard,
+                    child: ip,
+                  ),
                 ),
               ),
               const SizedBox(height: _ipChipGap),
-              if (failed)
-                SizedBox(
-                  height: _chipHeight(large),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      appLocalizations.tapIconToRetry,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                  ),
-                )
-              else
-                _IpChips(quality: quality, loading: loading, large: large),
+              OutboundInfoReveal(
+                identity: (
+                  quality?.ip,
+                  quality?.type,
+                  quality?.level,
+                  quality == null && loading,
+                  failed,
+                ),
+                enabled: _androidDashboard,
+                child: failed
+                    ? SizedBox(
+                        height: _chipHeight(large),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            appLocalizations.tapIconToRetry,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DashboardText.label(context),
+                          ),
+                        ),
+                      )
+                    : _IpChips(
+                        quality: quality,
+                        loading: loading,
+                        large: large,
+                      ),
+              ),
             ],
           ),
         ),
@@ -286,8 +296,7 @@ class _CountryBadgeState extends State<_CountryBadge> {
     final flag = widget.flag;
     final tooltip = context.appLocalizations.retry;
     final unknown = _UnknownCountry(size: size, color: foreground);
-    // ActivityIndicator's 4 wide ring fills 20/24 of it; the 2 clears the flag.
-    final ringSize = (size / 2 + 2 + 4) * 2 * 24 / 20;
+    final placeholder = LocalCountryFlagPlaceholder(size: size);
     return Tooltip(
       message: tooltip,
       child: Semantics(
@@ -306,101 +315,28 @@ class _CountryBadgeState extends State<_CountryBadge> {
                 color: foreground.withValues(
                   alpha: enabled && _hovered ? 0.08 : 0,
                 ),
-                shape: AppShape.circle.copyWith(
+                shape: AppShape.sm.copyWith(
                   side: _focused ? focusRingSide(colorScheme) : BorderSide.none,
                 ),
               ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  switch (flag) {
-                    AwaitedFlag() => SkeletonPill(width: size, height: size),
-                    CountryFlag(:final code) => _CircleFlag(
-                      key: ValueKey(code),
-                      code: code,
-                      size: size,
-                      fallback: unknown,
-                    ),
-                    UnknownFlag() => _MarkShadow(child: unknown),
-                  },
-                  Positioned.fill(
-                    child: OverflowBox(
-                      maxWidth: ringSize,
-                      maxHeight: ringSize,
-                      child: FadeBox(
-                        child: widget.checking && flag is! AwaitedFlag
-                            ? ActivityIndicator(size: ringSize)
-                            : const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              child: switch (flag) {
+                AwaitedFlag() => placeholder,
+                CountryFlag(:final code) => LocalCountryFlag(
+                  key: ValueKey(code),
+                  countryCode: code,
+                  size: size,
+                  refreshing: widget.checking,
+                  fallback: unknown,
+                  placeholder: placeholder,
+                ),
+                UnknownFlag() => unknown,
+              },
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _CircleFlag extends StatelessWidget {
-  const _CircleFlag({
-    super.key,
-    required this.code,
-    required this.size,
-    required this.fallback,
-  });
-
-  final String code;
-  final double size;
-  final Widget fallback;
-
-  @override
-  Widget build(BuildContext context) {
-    // Only the package's assets are used: its widget cannot rasterize, so the
-    // SVG mask would cost two offscreen layers on every frame.
-    return SvgPicture(
-      _CircleFlagLoader(code),
-      width: size,
-      height: size,
-      renderingStrategy: RenderingStrategy.raster,
-      semanticsLabel: code.toUpperCase(),
-      placeholderBuilder: (_) => SkeletonPill(width: size, height: size),
-      imageBuilder: (_, flag) => _MarkShadow(child: flag),
-      errorBuilder: (_, _, _) => _MarkShadow(child: fallback),
-    );
-  }
-}
-
-class _MarkShadow extends StatelessWidget {
-  const _MarkShadow({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: AppShape.circle,
-        shadows: DashboardShadows.mark(context),
-      ),
-      child: child,
-    );
-  }
-}
-
-// vector_graphics drops a mask's alpha, which leaves the round flag's rim jagged.
-class _CircleFlagLoader extends SvgAssetLoader {
-  _CircleFlagLoader(String code)
-    : super(
-        'assets/svg/${code.toLowerCase()}.svg',
-        packageName: 'circle_flags',
-      );
-
-  @override
-  String provideSvg(ByteData? message) =>
-      super.provideSvg(message).replaceFirst(_flagMask, _flagClip);
 }
 
 class _UnknownCountry extends StatelessWidget {
@@ -414,7 +350,7 @@ class _UnknownCountry extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: DashboardColors.of(context).tone2,
-        shape: AppShape.circle,
+        shape: AppShape.sm,
       ),
       child: SizedBox.square(
         dimension: size,

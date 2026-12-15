@@ -455,7 +455,7 @@ enum FunctionTag {
 
 enum DashboardWidget {
   currentOutbound,
-  networkSpeed,
+  networkSpeed(platforms: desktopPlatforms),
   outboundMode,
   vpnButton(platforms: [SupportPlatform.Android]),
   networkTakeover(platforms: desktopPlatforms),
@@ -473,7 +473,7 @@ enum DashboardWidget {
 }
 
 /// How [DashboardWidget.currentOutbound] looks: its backdrop and start button.
-enum StatusCardStyle { classic, bloom }
+enum StatusCardStyle { classic }
 
 enum UsagePeriod { day, week, month }
 

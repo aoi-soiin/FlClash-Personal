@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -52,9 +51,6 @@ class StatusSettingsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final selected = ref.watch(
-      appSettingProvider.select((state) => state.statusCardStyle),
-    );
     final density = DashboardDensityScope.of(context);
     final height = density.isDesktop
         ? DashboardRowHeights.of(context).top
@@ -88,28 +84,14 @@ class StatusSettingsSheet extends ConsumerWidget {
                 ),
               ],
             ),
-            ListHeader(title: appLocalizations.style),
-            Column(
-              spacing: _sheetInset,
-              children: [
-                for (final style in StatusCardStyle.values)
-                  _StyleOption(
-                    height: height,
-                    selected: style == selected,
-                    label: switch (style) {
-                      StatusCardStyle.classic =>
-                        appLocalizations.statusStyleClassic,
-                      StatusCardStyle.bloom =>
-                        appLocalizations.statusStyleBloom,
-                    },
-                    onPressed: () => ref
-                        .read(appSettingProvider.notifier)
-                        .update(
-                          (state) => state.copyWith(statusCardStyle: style),
-                        ),
-                    child: StatusCard(style: style, preview: true),
-                  ),
-              ],
+            const SizedBox(height: _sheetInset),
+            SizedBox(
+              height: height,
+              child: const ExcludeSemantics(
+                child: AbsorbPointer(
+                  child: RepaintBoundary(child: StatusCard(preview: true)),
+                ),
+              ),
             ),
           ],
         ),
