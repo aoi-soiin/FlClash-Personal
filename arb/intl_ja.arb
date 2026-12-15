@@ -1563,5 +1563,10 @@
   "routeEstablished": "接続開始",
   "routeDevice": "端末",
   "hideRouteInfo": "ルート情報を隠す",
-  "showRouteInfo": "ルート情報を表示"
+  "showRouteInfo": "ルート情報を表示",
+  "capsuleCollapsePosition": "カプセルを閉じる位置",
+  "capsuleLeft": "左側",
+  "capsuleRight": "右側",
+  "capsuleNavigation": "カプセル",
+  "expandBottomNavigation": "ナビゲーションを展開"
 }

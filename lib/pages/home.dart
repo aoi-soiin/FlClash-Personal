@@ -6,7 +6,9 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/ui/compact_navigation_dock.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/scroll_chrome.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -61,91 +63,141 @@ bool _usesRootNavigator(WidgetRef ref, PageLabel label) {
   );
 }
 
-class _HomeShell extends ConsumerWidget {
+class _HomeShell extends ConsumerStatefulWidget {
   const _HomeShell({required this.child});
 
   final Widget child;
 
+  @override
+  ConsumerState<_HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<_HomeShell> {
+  final _chrome = ScrollChromeController();
+
+  @override
+  void dispose() {
+    _chrome.dispose();
+    super.dispose();
+  }
+
   void _handleToPage(PageLabel pageLabel, WidgetRef ref) {
+    _chrome.show();
     ref.read(currentPageLabelProvider.notifier).toPage(pageLabel);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    ref.listen(currentPageLabelProvider, (_, _) => _chrome.show());
     final state = ref.watch(navigationStateProvider);
     final showBar = _usesRootNavigator(ref, state.pageLabel);
     final navigationItems = state.navigationItems;
-    final floating = ref.watch(
-      appSettingProvider.select((state) => state.floatingNavigationBar),
+    final (floating, prefersCapsule, capsuleOnRight) = ref.watch(
+      appSettingProvider.select(
+        (state) => (
+          state.floatingNavigationBar,
+          state.capsuleNavigationBar,
+          state.capsuleNavigationOnRight,
+        ),
+      ),
     );
-    return Surface(
-      color: SurfaceLevel.page.colorOf(context.colorScheme),
-      child: Column(
-        children: [
-          Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: FocusTraversalGroup(
-                    policy: PageTraversalPolicy(),
-                    child: BottomInsetScope(
-                      inset: showBar && floating
-                          ? NavigationDock.insetOf(context)
-                          : 0,
-                      child: _BodyPadding(hasBottomBar: showBar, child: child),
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  start: 0,
-                  end: 0,
-                  bottom: 0,
-                  child: AnimatedVisibility.bottomNavigation(
-                    visible: showBar && floating,
-                    child: BarItemPresence.held(
-                      child: _NavigationPadding(
-                        child: NavigationDock(
-                          destinations: [
-                            for (final item in navigationItems)
-                              NavigationDockDestination(
-                                glyph: item.glyph,
-                                label: item.label.label,
-                              ),
-                          ],
-                          selectedIndex: state.currentIndex,
-                          onSelected: (index) {
-                            _handleToPage(navigationItems[index].label, ref);
-                          },
+    final capsule =
+        defaultTargetPlatform == TargetPlatform.android && prefersCapsule;
+    final destinations = [
+      for (final item in navigationItems)
+        NavigationDockDestination(glyph: item.glyph, label: item.label.label),
+    ];
+    void select(int index) => _handleToPage(navigationItems[index].label, ref);
+    ref.listen(
+      appSettingProvider.select(
+        (state) => (
+          state.floatingNavigationBar,
+          state.capsuleNavigationBar,
+          state.capsuleNavigationOnRight,
+        ),
+      ),
+      (_, _) => _chrome.show(),
+    );
+    return ScrollChromeScope(
+      controller: _chrome,
+      child: Surface(
+        color: SurfaceLevel.page.colorOf(context.colorScheme),
+        child: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: FocusTraversalGroup(
+                      policy: PageTraversalPolicy(),
+                      child: BottomInsetScope(
+                        inset: showBar && floating
+                            ? NavigationDock.insetOf(context)
+                            : 0,
+                        child: _BodyPadding(
+                          hasBottomBar: showBar,
+                          child: widget.child,
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          AnimatedVisibility.bottomNavigation(
-            visible: showBar && !floating,
-            child: _NavigationPadding(
-              child: NavigationBar(
-                destinations: [
-                  for (final (index, item) in navigationItems.indexed)
-                    NavigationDestination(
-                      icon: AnimatedGlyph(
-                        glyph: item.glyph,
-                        filled: index == state.currentIndex,
+                  PositionedDirectional(
+                    start: 0,
+                    end: 0,
+                    bottom: 0,
+                    child: AnimatedVisibility.bottomNavigation(
+                      visible: showBar && floating,
+                      child: BarItemPresence.held(
+                        child: _NavigationPadding(
+                          child: capsule
+                              ? CompactNavigationDock(
+                                  controller: _chrome,
+                                  onRight: capsuleOnRight,
+                                  destinations: destinations,
+                                  selectedIndex: state.currentIndex,
+                                  expandLabel: context
+                                      .appLocalizations
+                                      .expandBottomNavigation,
+                                  onSelected: select,
+                                )
+                              : ScrollChromeTransition(
+                                  controller: _chrome,
+                                  offset: const Offset(0, .65),
+                                  shrink: true,
+                                  child: NavigationDock(
+                                    destinations: destinations,
+                                    selectedIndex: state.currentIndex,
+                                    onSelected: select,
+                                  ),
+                                ),
+                        ),
                       ),
-                      label: item.label.label,
                     ),
+                  ),
                 ],
-                selectedIndex: state.currentIndex,
-                onDestinationSelected: (index) {
-                  _handleToPage(navigationItems[index].label, ref);
-                },
               ),
             ),
-          ),
-        ],
+            AnimatedVisibility.bottomNavigation(
+              visible: showBar && !floating,
+              child: _NavigationPadding(
+                child: NavigationBar(
+                  destinations: [
+                    for (final (index, item) in navigationItems.indexed)
+                      NavigationDestination(
+                        icon: AnimatedGlyph(
+                          glyph: item.glyph,
+                          filled: index == state.currentIndex,
+                        ),
+                        label: item.label.label,
+                      ),
+                  ],
+                  selectedIndex: state.currentIndex,
+                  onDestinationSelected: select,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -253,6 +305,7 @@ class _NavigationPageState extends ConsumerState<_NavigationPage> {
         final isActive = ref.watch(
           shownPageLabelProvider.select((label) => label == item.label),
         );
+        final isMobile = ref.watch(isMobileViewProvider);
         // A kept-alive page off screen still ticks its animations, and
         // each tick asks for a frame.
         return PageActivityScope(
@@ -261,7 +314,19 @@ class _NavigationPageState extends ConsumerState<_NavigationPage> {
             enabled: isActive,
             child: ExcludeFocus(
               excluding: !isActive,
-              child: KeyboardInsetHold(child: child!),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (isMobile &&
+                      isActive &&
+                      defaultTargetPlatform == TargetPlatform.android) {
+                    ScrollChromeScope.maybeOf(
+                      context,
+                    )?.handleScroll(notification);
+                  }
+                  return false;
+                },
+                child: KeyboardInsetHold(child: child!),
+              ),
             ),
           ),
         );

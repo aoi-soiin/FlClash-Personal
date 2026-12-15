@@ -5247,4 +5247,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get showRouteInfo => '라우팅 정보 표시';
+
+  @override
+  String get capsuleCollapsePosition => '캡슐 접기 위치';
+
+  @override
+  String get capsuleLeft => '왼쪽';
+
+  @override
+  String get capsuleRight => '오른쪽';
+
+  @override
+  String get capsuleNavigation => '캡슐';
+
+  @override
+  String get expandBottomNavigation => '탐색 메뉴 펼치기';
 }

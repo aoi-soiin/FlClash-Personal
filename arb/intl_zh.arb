@@ -1563,5 +1563,10 @@
   "routeEstablished": "建立时间",
   "routeDevice": "本机",
   "hideRouteInfo": "隐藏路由信息",
-  "showRouteInfo": "显示路由信息"
+  "showRouteInfo": "显示路由信息",
+  "capsuleCollapsePosition": "胶囊收起位置",
+  "capsuleLeft": "左侧",
+  "capsuleRight": "右侧",
+  "capsuleNavigation": "胶囊",
+  "expandBottomNavigation": "展开底部导航"
 }

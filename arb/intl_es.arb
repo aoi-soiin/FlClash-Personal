@@ -1563,5 +1563,10 @@
   "routeEstablished": "Establecida",
   "routeDevice": "Equipo",
   "hideRouteInfo": "Ocultar información de enrutamiento",
-  "showRouteInfo": "Mostrar información de enrutamiento"
+  "showRouteInfo": "Mostrar información de enrutamiento",
+  "capsuleCollapsePosition": "Posición de la cápsula plegada",
+  "capsuleLeft": "Izquierda",
+  "capsuleRight": "Derecha",
+  "capsuleNavigation": "Cápsula",
+  "expandBottomNavigation": "Expandir navegación"
 }

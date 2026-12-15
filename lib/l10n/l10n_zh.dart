@@ -5115,4 +5115,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showRouteInfo => '显示路由信息';
+
+  @override
+  String get capsuleCollapsePosition => '胶囊收起位置';
+
+  @override
+  String get capsuleLeft => '左侧';
+
+  @override
+  String get capsuleRight => '右侧';
+
+  @override
+  String get capsuleNavigation => '胶囊';
+
+  @override
+  String get expandBottomNavigation => '展开底部导航';
 }

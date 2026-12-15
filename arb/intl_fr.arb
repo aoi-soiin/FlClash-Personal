@@ -1563,5 +1563,10 @@
   "routeEstablished": "Établie le",
   "routeDevice": "Appareil",
   "hideRouteInfo": "Masquer les informations de routage",
-  "showRouteInfo": "Afficher les informations de routage"
+  "showRouteInfo": "Afficher les informations de routage",
+  "capsuleCollapsePosition": "Position de la capsule repliée",
+  "capsuleLeft": "Gauche",
+  "capsuleRight": "Droite",
+  "capsuleNavigation": "Capsule",
+  "expandBottomNavigation": "Déployer la navigation"
 }

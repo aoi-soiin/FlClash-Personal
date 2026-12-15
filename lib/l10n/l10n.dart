@@ -9497,6 +9497,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show routing information'**
   String get showRouteInfo;
+
+  /// No description provided for @capsuleCollapsePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Capsule collapse position'**
+  String get capsuleCollapsePosition;
+
+  /// No description provided for @capsuleLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get capsuleLeft;
+
+  /// No description provided for @capsuleRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get capsuleRight;
+
+  /// No description provided for @capsuleNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Capsule'**
+  String get capsuleNavigation;
+
+  /// No description provided for @expandBottomNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand bottom navigation'**
+  String get expandBottomNavigation;
 }
 
 class _AppLocalizationsDelegate

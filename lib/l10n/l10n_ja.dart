@@ -5161,4 +5161,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get showRouteInfo => 'ルート情報を表示';
+
+  @override
+  String get capsuleCollapsePosition => 'カプセルを閉じる位置';
+
+  @override
+  String get capsuleLeft => '左側';
+
+  @override
+  String get capsuleRight => '右側';
+
+  @override
+  String get capsuleNavigation => 'カプセル';
+
+  @override
+  String get expandBottomNavigation => 'ナビゲーションを展開';
 }

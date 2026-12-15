@@ -1563,5 +1563,10 @@
   "routeEstablished": "연결 시작",
   "routeDevice": "기기",
   "hideRouteInfo": "라우팅 정보 숨기기",
-  "showRouteInfo": "라우팅 정보 표시"
+  "showRouteInfo": "라우팅 정보 표시",
+  "capsuleCollapsePosition": "캡슐 접기 위치",
+  "capsuleLeft": "왼쪽",
+  "capsuleRight": "오른쪽",
+  "capsuleNavigation": "캡슐",
+  "expandBottomNavigation": "탐색 메뉴 펼치기"
 }

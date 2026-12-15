@@ -1768,5 +1768,10 @@
   "routeEstablished": "Established",
   "routeDevice": "Device",
   "hideRouteInfo": "Hide routing information",
-  "showRouteInfo": "Show routing information"
+  "showRouteInfo": "Show routing information",
+  "capsuleCollapsePosition": "Capsule collapse position",
+  "capsuleLeft": "Left",
+  "capsuleRight": "Right",
+  "capsuleNavigation": "Capsule",
+  "expandBottomNavigation": "Expand bottom navigation"
 }

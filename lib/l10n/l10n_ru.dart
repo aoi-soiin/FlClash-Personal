@@ -5407,4 +5407,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get showRouteInfo => 'Показать сведения о маршруте';
+
+  @override
+  String get capsuleCollapsePosition => 'Положение свёрнутой капсулы';
+
+  @override
+  String get capsuleLeft => 'Слева';
+
+  @override
+  String get capsuleRight => 'Справа';
+
+  @override
+  String get capsuleNavigation => 'Капсула';
+
+  @override
+  String get expandBottomNavigation => 'Развернуть навигацию';
 }

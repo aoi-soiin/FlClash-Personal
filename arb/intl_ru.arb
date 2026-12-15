@@ -1563,5 +1563,10 @@
   "routeEstablished": "Время подключения",
   "routeDevice": "Устройство",
   "hideRouteInfo": "Скрыть сведения о маршруте",
-  "showRouteInfo": "Показать сведения о маршруте"
+  "showRouteInfo": "Показать сведения о маршруте",
+  "capsuleCollapsePosition": "Положение свёрнутой капсулы",
+  "capsuleLeft": "Слева",
+  "capsuleRight": "Справа",
+  "capsuleNavigation": "Капсула",
+  "expandBottomNavigation": "Развернуть навигацию"
 }

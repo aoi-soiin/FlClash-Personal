@@ -5403,4 +5403,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showRouteInfo => 'Show routing information';
+
+  @override
+  String get capsuleCollapsePosition => 'Capsule collapse position';
+
+  @override
+  String get capsuleLeft => 'Left';
+
+  @override
+  String get capsuleRight => 'Right';
+
+  @override
+  String get capsuleNavigation => 'Capsule';
+
+  @override
+  String get expandBottomNavigation => 'Expand bottom navigation';
 }
