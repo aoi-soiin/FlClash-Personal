@@ -214,6 +214,20 @@ extension TrackerInfoExt on TrackerInfo {
       metadata.specialProxy.isEmpty &&
       chains.lastOrNull == GroupName.GLOBAL.name;
 
+  ConnectionRoute? get connectionRoute {
+    final terminal = chains.firstOrNull?.toUpperCase();
+    if (terminal == null || terminal.isEmpty) {
+      return null;
+    }
+    if (terminal == 'DIRECT') {
+      return ConnectionRoute.direct;
+    }
+    if (terminal == 'REJECT' || terminal == 'REJECT-DROP') {
+      return ConnectionRoute.reject;
+    }
+    return ConnectionRoute.proxy;
+  }
+
   List<String> get searchFields => [
     metadata.network,
     metadata.host,
@@ -324,6 +338,19 @@ final trackerInfoFacets = <RecordFacet<TrackerInfo>>[
   RecordFacet(RecordFacetKind.mitm, (info) => [if (info.metadata.mitm) 'MITM']),
   RecordFacet(RecordFacetKind.app, (info) => [info.metadata.process]),
   RecordFacet(RecordFacetKind.proxy, (info) => info.chains),
+  RecordFacet(
+    RecordFacetKind.route,
+    (info) => [if (info.connectionRoute case final route?) route.name],
+    labelOf: (value) {
+      for (final route in ConnectionRoute.values) {
+        if (route.name == value) {
+          return route.label;
+        }
+      }
+      return value;
+    },
+    order: [for (final route in ConnectionRoute.values) route.name],
+  ),
 ];
 
 final _trackerInfoSearchTexts = Expando<String>();

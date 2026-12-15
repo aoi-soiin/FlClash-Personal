@@ -5422,4 +5422,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get expandBottomNavigation => 'Развернуть навигацию';
+
+  @override
+  String get connectionRoute => 'Маршрут';
+
+  @override
+  String get connectionRouteReject => 'Отклонено';
 }

@@ -5418,4 +5418,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expandBottomNavigation => 'Expand bottom navigation';
+
+  @override
+  String get connectionRoute => 'Route';
+
+  @override
+  String get connectionRouteReject => 'Reject';
 }

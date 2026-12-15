@@ -1773,5 +1773,7 @@
   "capsuleLeft": "Left",
   "capsuleRight": "Right",
   "capsuleNavigation": "Capsule",
-  "expandBottomNavigation": "Expand bottom navigation"
+  "expandBottomNavigation": "Expand bottom navigation",
+  "connectionRoute": "Route",
+  "connectionRouteReject": "Reject"
 }

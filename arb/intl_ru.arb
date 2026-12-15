@@ -1568,5 +1568,7 @@
   "capsuleLeft": "Слева",
   "capsuleRight": "Справа",
   "capsuleNavigation": "Капсула",
-  "expandBottomNavigation": "Развернуть навигацию"
+  "expandBottomNavigation": "Развернуть навигацию",
+  "connectionRoute": "Маршрут",
+  "connectionRouteReject": "Отклонено"
 }

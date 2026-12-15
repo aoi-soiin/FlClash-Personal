@@ -1568,5 +1568,7 @@
   "capsuleLeft": "左側",
   "capsuleRight": "右側",
   "capsuleNavigation": "カプセル",
-  "expandBottomNavigation": "ナビゲーションを展開"
+  "expandBottomNavigation": "ナビゲーションを展開",
+  "connectionRoute": "ルート",
+  "connectionRouteReject": "拒否"
 }

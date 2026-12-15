@@ -5262,4 +5262,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get expandBottomNavigation => '탐색 메뉴 펼치기';
+
+  @override
+  String get connectionRoute => '경로';
+
+  @override
+  String get connectionRouteReject => '차단';
 }

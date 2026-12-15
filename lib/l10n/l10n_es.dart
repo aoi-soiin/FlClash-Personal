@@ -5474,4 +5474,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expandBottomNavigation => 'Expandir navegación';
+
+  @override
+  String get connectionRoute => 'Ruta';
+
+  @override
+  String get connectionRouteReject => 'Rechazado';
 }

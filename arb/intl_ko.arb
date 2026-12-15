@@ -1568,5 +1568,7 @@
   "capsuleLeft": "왼쪽",
   "capsuleRight": "오른쪽",
   "capsuleNavigation": "캡슐",
-  "expandBottomNavigation": "탐색 메뉴 펼치기"
+  "expandBottomNavigation": "탐색 메뉴 펼치기",
+  "connectionRoute": "경로",
+  "connectionRouteReject": "차단"
 }

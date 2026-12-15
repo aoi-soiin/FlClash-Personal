@@ -1568,5 +1568,7 @@
   "capsuleLeft": "左侧",
   "capsuleRight": "右侧",
   "capsuleNavigation": "胶囊",
-  "expandBottomNavigation": "展开底部导航"
+  "expandBottomNavigation": "展开底部导航",
+  "connectionRoute": "去向",
+  "connectionRouteReject": "拦截"
 }

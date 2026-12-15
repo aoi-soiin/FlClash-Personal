@@ -5474,4 +5474,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get expandBottomNavigation => 'Déployer la navigation';
+
+  @override
+  String get connectionRoute => 'Itinéraire';
+
+  @override
+  String get connectionRouteReject => 'Bloqué';
 }

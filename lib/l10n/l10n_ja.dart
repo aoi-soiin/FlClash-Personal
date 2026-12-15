@@ -5176,4 +5176,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get expandBottomNavigation => 'ナビゲーションを展開';
+
+  @override
+  String get connectionRoute => 'ルート';
+
+  @override
+  String get connectionRouteReject => '拒否';
 }

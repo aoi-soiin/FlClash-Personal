@@ -316,6 +316,7 @@ const _$RecordFacetKindEnumMap = {
   RecordFacetKind.mitm: 'mitm',
   RecordFacetKind.app: 'app',
   RecordFacetKind.proxy: 'proxy',
+  RecordFacetKind.route: 'route',
   RecordFacetKind.level: 'level',
   RecordFacetKind.type: 'type',
   RecordFacetKind.initiator: 'initiator',

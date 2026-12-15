@@ -1568,5 +1568,7 @@
   "capsuleLeft": "Gauche",
   "capsuleRight": "Droite",
   "capsuleNavigation": "Capsule",
-  "expandBottomNavigation": "Déployer la navigation"
+  "expandBottomNavigation": "Déployer la navigation",
+  "connectionRoute": "Itinéraire",
+  "connectionRouteReject": "Bloqué"
 }

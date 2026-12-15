@@ -5130,4 +5130,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get expandBottomNavigation => '展开底部导航';
+
+  @override
+  String get connectionRoute => '去向';
+
+  @override
+  String get connectionRouteReject => '拦截';
 }

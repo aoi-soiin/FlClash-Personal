@@ -27,12 +27,14 @@ class RequestsView extends ConsumerStatefulWidget {
   /// What the page opens on, in place of what was last picked on it.
   final RequestsEntry? entry;
   final MitmQuery? httpQuery;
+  final bool? useAndroidStyle;
 
   const RequestsView({
     super.key,
     this.scrollController,
     this.entry,
     @visibleForTesting this.httpQuery,
+    @visibleForTesting this.useAndroidStyle,
   });
 
   @override
@@ -421,6 +423,11 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     }
   }
 
+  bool get _androidStyle =>
+      widget.useAndroidStyle ??
+      (system.isAndroid ||
+          const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW'));
+
   Widget _buildPage(
     Widget body, {
     required bool mobile,
@@ -429,6 +436,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     required bool showsHttp,
     required bool offersCapture,
   }) {
+    final androidStyle = _androidStyle;
     final list = mobile
         ? body
         : TrackerSelection(
@@ -439,6 +447,9 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     final header = _RequestsHeader(
       segment: _segment,
       showsHttp: showsHttp,
+      androidStyle: androidStyle,
+      searchQuery: _query,
+      onSearchChanged: androidStyle ? _search : null,
       onChanged: _pickSegment,
       connectionsFilters: _connections.filters,
       httpFilters: _http.filters,
@@ -446,7 +457,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     );
     return Scaffold(
       title: PageLabel.requests.label,
-      searchState: AppBarSearchState(onSearch: _search),
+      searchState: androidStyle ? null : AppBarSearchState(onSearch: _search),
       header: split ? null : header,
       menuItems: _buildMenuItems(
         hasActive: hasActive,
@@ -492,6 +503,9 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 class _RequestsHeader extends StatelessWidget {
   final RequestsSegment segment;
   final bool showsHttp;
+  final bool androidStyle;
+  final String searchQuery;
+  final ValueChanged<String>? onSearchChanged;
   final ValueChanged<RequestsSegment> onChanged;
   final ConnectionFilterController connectionsFilters;
   final HttpFilterController httpFilters;
@@ -500,6 +514,9 @@ class _RequestsHeader extends StatelessWidget {
   const _RequestsHeader({
     required this.segment,
     required this.showsHttp,
+    required this.androidStyle,
+    required this.searchQuery,
+    required this.onSearchChanged,
     required this.onChanged,
     required this.connectionsFilters,
     required this.httpFilters,
@@ -518,27 +535,61 @@ class _RequestsHeader extends StatelessWidget {
             padding: EdgeInsets.symmetric(
               horizontal: context.listInsets.margin,
             ),
-            child: SegmentedControl<RequestsSegment>(
-              segments: [
-                (
-                  RequestsSegment.connections,
-                  context.appLocalizations.connections,
-                ),
-                if (showsHttp) (RequestsSegment.http, 'HTTP'),
-                (RequestsSegment.dns, 'DNS'),
-              ],
-              value: segment,
-              onChanged: onChanged,
-            ),
+            child: androidStyle
+                ? GlassSegmentedSlider<RequestsSegment>(
+                    height: viewSwitcherHeight,
+                    options: [
+                      GlassSegmentedOption(
+                        value: RequestsSegment.connections,
+                        label: context.appLocalizations.connections,
+                      ),
+                      if (showsHttp)
+                        const GlassSegmentedOption(
+                          value: RequestsSegment.http,
+                          label: 'HTTP',
+                        ),
+                      const GlassSegmentedOption(
+                        value: RequestsSegment.dns,
+                        label: 'DNS',
+                      ),
+                    ],
+                    value: segment,
+                    onChanged: onChanged,
+                  )
+                : SegmentedControl<RequestsSegment>(
+                    segments: [
+                      (
+                        RequestsSegment.connections,
+                        context.appLocalizations.connections,
+                      ),
+                      if (showsHttp) (RequestsSegment.http, 'HTTP'),
+                      (RequestsSegment.dns, 'DNS'),
+                    ],
+                    value: segment,
+                    onChanged: onChanged,
+                  ),
           ),
           switch (segment) {
             RequestsSegment.connections => ConditionFilterRow(
               controller: connectionsFilters,
+              useFilterBubble: androidStyle,
+              searchQuery: searchQuery,
+              onSearchChanged: onSearchChanged,
               order: (context) =>
                   connectionOrderButton(context, connectionsFilters),
             ),
-            RequestsSegment.http => ConditionFilterRow(controller: httpFilters),
-            RequestsSegment.dns => ConditionFilterRow(controller: dnsFilters),
+            RequestsSegment.http => ConditionFilterRow(
+              controller: httpFilters,
+              useFilterBubble: androidStyle,
+              searchQuery: searchQuery,
+              onSearchChanged: onSearchChanged,
+            ),
+            RequestsSegment.dns => ConditionFilterRow(
+              controller: dnsFilters,
+              useFilterBubble: androidStyle,
+              searchQuery: searchQuery,
+              onSearchChanged: onSearchChanged,
+            ),
           },
         ],
       ),
