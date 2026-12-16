@@ -57,7 +57,9 @@ class PercentArcPainter extends CustomPainter {
     required this.textDirection,
   });
 
-  static const _ticks = 34;
+  static const _majorTick = 13.0;
+  static const _minorTick = 8.0;
+  static const _washInset = _majorTick + 2.0;
 
   final double value;
   final bool empty;
@@ -76,34 +78,40 @@ class PercentArcPainter extends CustomPainter {
         ..translate(size.width, 0)
         ..scale(-1, 1);
     }
-    final center = Offset(size.width * 0.985, -size.height * 0.23);
-    final radius = math.min(size.width * 0.53, size.height * 1.04);
-    const startAngle = math.pi * 0.94;
-    const endAngle = math.pi * 0.50;
+    final radius = math.min(size.height * (202 / 196), size.width * 0.56);
+    final center = Offset(
+      size.width + radius * (10 / 202),
+      -radius * (32 / 202),
+    );
+    canvas.drawCircle(
+      center,
+      math.max(0.0, radius - _washInset),
+      Paint()..color = wash,
+    );
 
-    final washPath = Path()
-      ..moveTo(center.dx, center.dy)
-      ..arcTo(
-        Rect.fromCircle(center: center, radius: math.max(0, radius - 11)),
-        endAngle,
-        startAngle - endAngle,
-        false,
-      )
-      ..close();
-    canvas.drawPath(washPath, Paint()..color = wash);
+    final startAngle =
+        math.pi - math.asin((-center.dy / radius).clamp(0.0, 1.0));
+    final endAngle = math.acos(
+      ((size.width - center.dx) / radius).clamp(-1.0, 1.0),
+    );
+    final span = math.max(0.05, startAngle - endAngle);
+    final ticks = (radius * span / 7.0).round().clamp(14, 60);
+    final padAngle = math.min(0.03, 4 / radius);
+    final firstAngle = startAngle - padAngle;
+    final lastAngle = endAngle + padAngle;
 
     final clamped = value.clamp(0.0, 1.0);
     final lit = empty
         ? 0
-        : math.max(clamped > 0 ? 1 : 0, (clamped * _ticks).round());
+        : math.max(clamped > 0 ? 1 : 0, (clamped * ticks).round());
     final paint = Paint()
       ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round;
 
-    for (var i = 0; i < _ticks; i++) {
-      final frac = i / (_ticks - 1);
-      final angle = startAngle - frac * (startAngle - endAngle);
-      final len = i % 5 == 0 ? 13.0 : 8.0;
+    for (var i = 0; i < ticks; i++) {
+      final frac = ticks > 1 ? i / (ticks - 1) : 0.0;
+      final angle = firstAngle - frac * (firstAngle - lastAngle);
+      final len = i % 5 == 0 ? _majorTick : _minorTick;
       final dir = Offset(math.cos(angle), math.sin(angle));
       paint.color = i < lit ? on : off;
       canvas.drawLine(

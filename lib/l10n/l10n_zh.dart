@@ -69,6 +69,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageLastMonth => '上月';
 
   @override
+  String get usageTodayTotal => '今日总流量';
+
+  @override
+  String get usageThisWeekTotal => '本周总流量';
+
+  @override
+  String get usageThisMonthTotal => '本月总流量';
+
+  @override
   String get usagePrevious => '上一段';
 
   @override

@@ -69,6 +69,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageLastMonth => '先月';
 
   @override
+  String get usageTodayTotal => '今日の合計トラフィック';
+
+  @override
+  String get usageThisWeekTotal => '今週の合計トラフィック';
+
+  @override
+  String get usageThisMonthTotal => '今月の合計トラフィック';
+
+  @override
   String get usagePrevious => '前へ';
 
   @override

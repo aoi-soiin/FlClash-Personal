@@ -69,6 +69,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get usageLastMonth => 'Mois dernier';
 
   @override
+  String get usageTodayTotal => 'Total du jour';
+
+  @override
+  String get usageThisWeekTotal => 'Total de la semaine';
+
+  @override
+  String get usageThisMonthTotal => 'Total du mois';
+
+  @override
   String get usagePrevious => 'Précédent';
 
   @override

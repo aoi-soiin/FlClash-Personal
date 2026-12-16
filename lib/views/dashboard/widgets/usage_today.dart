@@ -149,8 +149,8 @@ class _AndroidUsageCardState extends ConsumerState<_AndroidUsageCard> {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final pickerWidth = math.min(
-                      180.0,
-                      constraints.maxWidth * 0.55,
+                      162.0,
+                      constraints.maxWidth * 0.50,
                     );
                     return Column(
                       mainAxisSize: MainAxisSize.min,
@@ -184,7 +184,7 @@ class _AndroidUsageCardState extends ConsumerState<_AndroidUsageCard> {
                           ),
                         ),
                         SizedBox(
-                          height: 112 * DashboardDensityScope.scaleOf(context),
+                          height: 114 * DashboardDensityScope.scaleOf(context),
                           child: !recording
                               ? const _Off()
                               : hasError
@@ -193,6 +193,7 @@ class _AndroidUsageCardState extends ConsumerState<_AndroidUsageCard> {
                               ? const SizedBox.shrink()
                               : RepaintBoundary(
                                   child: _ArcPeriodFigures(
+                                    period: period,
                                     sum: sum,
                                     pickerWidth: pickerWidth,
                                   ),
@@ -236,7 +237,7 @@ class _UsageArcBackdrop extends StatelessWidget {
           empty: empty,
           on: colorScheme.primary,
           off: empty ? colors.track : colors.series2,
-          wash: colorScheme.primary.withValues(alpha: dark ? 0.09 : 0.055),
+          wash: colorScheme.primary.withValues(alpha: dark ? 0.11 : 0.065),
           textDirection: textDirection,
         ),
       ),
@@ -245,8 +246,13 @@ class _UsageArcBackdrop extends StatelessWidget {
 }
 
 class _ArcPeriodFigures extends StatelessWidget {
-  const _ArcPeriodFigures({required this.sum, required this.pickerWidth});
+  const _ArcPeriodFigures({
+    required this.period,
+    required this.sum,
+    required this.pickerWidth,
+  });
 
+  final UsagePeriod period;
   final UsageSum sum;
   final double pickerWidth;
 
@@ -255,26 +261,36 @@ class _ArcPeriodFigures extends StatelessWidget {
     final l = context.appLocalizations;
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
-    final empty = sum.total == 0;
-    final percent = sum.proxyPercent;
-    final labelStyle = AppTextStyle.footnote
-        .of(context)
-        .copyWith(color: colorScheme.onSurfaceVariant);
-    final figureStyle = AppTextStyle.footnote
+    final caption = switch (period) {
+      UsagePeriod.day => l.usageTodayTotal,
+      UsagePeriod.week => l.usageThisWeekTotal,
+      UsagePeriod.month => l.usageThisMonthTotal,
+    };
+    final labelStyle = DashboardText.label(context);
+    final figureStyle = AppTextStyle.subheadline
         .of(context, emphasized: true)
         .toTabular;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 10),
-                  child: FittedBox(
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labelStyle,
+                  ),
+                  FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: RollingFigure(
@@ -290,80 +306,127 @@ class _ArcPeriodFigures extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-              Padding(
-                padding: EdgeInsetsDirectional.only(
-                  end: math.max(16.0, pickerWidth * 0.22),
-                  bottom: 10,
-                ),
-                child: Semantics(
-                  label: empty ? l.usageNoTraffic : l.usageProxyShare(percent),
-                  excludeSemantics: true,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      RollingFigure(
-                        value: percent,
-                        label: empty ? '—' : '$percent%',
-                        style: AppTextStyle.title2
-                            .of(context, emphasized: true)
-                            .toTabular
-                            .copyWith(
-                              color: empty
-                                  ? colorScheme.onSurfaceVariant
-                                  : colorScheme.primary,
-                            ),
-                      ),
-                      if (!empty)
-                        Text(
-                          l.usageProxy,
-                          style: AppTextStyle.caption1
-                              .of(context)
-                              .copyWith(color: colorScheme.onSurfaceVariant),
-                        ),
-                    ],
-                  ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 24,
+                  children: [
+                    _ArcSplitItem(
+                      label: l.usageProxy,
+                      value: sum.proxy,
+                      color: colorScheme.primary,
+                      labelStyle: labelStyle,
+                      figureStyle: figureStyle,
+                    ),
+                    _ArcSplitItem(
+                      label: l.direct,
+                      value: sum.direct,
+                      color: colors.series2,
+                      labelStyle: labelStyle,
+                      figureStyle: figureStyle,
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 6),
-        Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
+        _buildShare(context),
+      ],
+    );
+  }
+
+  Widget _buildShare(BuildContext context) {
+    final l = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final scale = DashboardDensityScope.scaleOf(context);
+    final empty = sum.total == 0;
+    final percent = sum.proxyPercent;
+    return SizedBox(
+      width: math.min(96.0, pickerWidth * 0.58),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: EdgeInsets.only(top: 10 * scale),
+          child: Semantics(
+            label: empty ? l.usageNoTraffic : l.usageProxyShare(percent),
+            excludeSemantics: true,
+            child: Column(
               mainAxisSize: MainAxisSize.min,
-              spacing: 28,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                for (final (label, value, color) in [
-                  (l.usageProxy, sum.proxy, colorScheme.primary),
-                  (l.direct, sum.direct, colors.series2),
-                ])
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      DecoratedBox(
-                        decoration: ShapeDecoration(
-                          color: color,
-                          shape: AppShape.circle,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RollingFigure(
+                    value: percent,
+                    label: empty ? '—' : '$percent%',
+                    style: AppTextStyle.pageTitle
+                        .of(context, emphasized: true)
+                        .toTabular
+                        .copyWith(
+                          color: empty
+                              ? colorScheme.onSurfaceVariant
+                              : colorScheme.primary,
                         ),
-                        child: const SizedBox.square(dimension: 8),
-                      ),
-                      Text(label, style: labelStyle),
-                      RollingFigure(
-                        value: value,
-                        label: dashboardTraffic(value),
-                        style: figureStyle,
-                      ),
-                    ],
+                  ),
+                ),
+                if (!empty)
+                  Text(
+                    l.usageProxy,
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
                   ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArcSplitItem extends StatelessWidget {
+  const _ArcSplitItem({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.labelStyle,
+    required this.figureStyle,
+  });
+
+  final String label;
+  final int value;
+  final Color color;
+  final TextStyle labelStyle;
+  final TextStyle figureStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            DecoratedBox(
+              decoration: ShapeDecoration(color: color, shape: AppShape.circle),
+              child: const SizedBox.square(dimension: 6),
+            ),
+            Text(label, style: labelStyle),
+          ],
+        ),
+        RollingFigure(
+          value: value,
+          label: dashboardTraffic(value),
+          style: figureStyle,
         ),
       ],
     );

@@ -225,6 +225,24 @@ abstract class AppLocalizations {
   /// **'Last month'**
   String get usageLastMonth;
 
+  /// No description provided for @usageTodayTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s total'**
+  String get usageTodayTotal;
+
+  /// No description provided for @usageThisWeekTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'This week’s total'**
+  String get usageThisWeekTotal;
+
+  /// No description provided for @usageThisMonthTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'This month’s total'**
+  String get usageThisMonthTotal;
+
   /// No description provided for @usagePrevious.
   ///
   /// In en, this message translates to:

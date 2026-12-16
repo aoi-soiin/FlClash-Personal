@@ -69,6 +69,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageLastMonth => '지난달';
 
   @override
+  String get usageTodayTotal => '오늘 전체 트래픽';
+
+  @override
+  String get usageThisWeekTotal => '이번 주 전체 트래픽';
+
+  @override
+  String get usageThisMonthTotal => '이번 달 전체 트래픽';
+
+  @override
   String get usagePrevious => '이전';
 
   @override

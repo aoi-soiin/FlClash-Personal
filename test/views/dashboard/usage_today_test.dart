@@ -129,14 +129,15 @@ void main() {
         final month = tester.getRect(find.text('\u672c\u6708'));
         expect(day.right, lessThan(week.left));
         expect(week.right, lessThan(month.left));
-        for (final (position, period) in [
-          (week.center, UsagePeriod.week),
-          (month.center, UsagePeriod.month),
-          (day.center, UsagePeriod.day),
+        for (final (position, period, caption) in [
+          (week.center, UsagePeriod.week, '\u672c\u5468\u603b\u6d41\u91cf'),
+          (month.center, UsagePeriod.month, '\u672c\u6708\u603b\u6d41\u91cf'),
+          (day.center, UsagePeriod.day, '\u4eca\u65e5\u603b\u6d41\u91cf'),
         ]) {
           await tester.tapAt(position);
           await tester.pumpAndSettle();
           expect(tester.widget<UsagePeriodPicker>(picker).value, period);
+          expect(find.text(caption), findsOneWidget);
           expect(tester.getRect(picker), track);
           expect(find.byType(UsageView), findsNothing);
         }

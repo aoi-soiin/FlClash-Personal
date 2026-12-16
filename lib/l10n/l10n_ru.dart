@@ -69,6 +69,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageLastMonth => 'Прошлый месяц';
 
   @override
+  String get usageTodayTotal => 'Всего за сегодня';
+
+  @override
+  String get usageThisWeekTotal => 'Всего за неделю';
+
+  @override
+  String get usageThisMonthTotal => 'Всего за месяц';
+
+  @override
   String get usagePrevious => 'Назад';
 
   @override
