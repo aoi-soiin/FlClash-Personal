@@ -7,6 +7,7 @@ import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/compact_navigation_dock.dart';
+import 'package:fl_clash/ui/glass_navigation_dock.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/scroll_chrome.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -164,11 +165,19 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
                                   controller: _chrome,
                                   offset: const Offset(0, .65),
                                   shrink: true,
-                                  child: NavigationDock(
-                                    destinations: destinations,
-                                    selectedIndex: state.currentIndex,
-                                    onSelected: select,
-                                  ),
+                                  child:
+                                      defaultTargetPlatform ==
+                                          TargetPlatform.android
+                                      ? GlassNavigationDock(
+                                          destinations: destinations,
+                                          selectedIndex: state.currentIndex,
+                                          onSelected: select,
+                                        )
+                                      : NavigationDock(
+                                          destinations: destinations,
+                                          selectedIndex: state.currentIndex,
+                                          onSelected: select,
+                                        ),
                                 ),
                         ),
                       ),

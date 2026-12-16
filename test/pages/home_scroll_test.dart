@@ -5,6 +5,7 @@ import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/compact_navigation_dock.dart';
+import 'package:fl_clash/ui/glass_navigation_dock.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/scroll_chrome.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -88,7 +89,7 @@ void main() {
       expect(chrome.value, isTrue);
       final originalDock = find.descendant(
         of: find.byType(CompactNavigationDock),
-        matching: find.byType(FloatingNavigationBar),
+        matching: find.byType(GlassNavigationBar),
       );
       final pane = find.byKey(const ValueKey('capsule-morph-surface'));
       expect(originalDock.hitTestable(), findsOneWidget);

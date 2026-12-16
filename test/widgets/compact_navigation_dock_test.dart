@@ -1,4 +1,5 @@
 import 'package:fl_clash/ui/compact_navigation_dock.dart';
+import 'package:fl_clash/ui/glass_navigation_dock.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/scroll_chrome.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -48,7 +49,7 @@ void main() {
       );
       await tester.pump();
 
-      final restDock = find.byType(FloatingNavigationBar);
+      final restDock = find.byType(GlassNavigationDock);
       expect(restDock, findsOneWidget);
       final restGlyphRects = [
         for (final dest in destinations)
@@ -165,7 +166,7 @@ void main() {
         final selectedGlyph = destinations[config.selectedIndex].glyph;
         final restCenter = tester.getCenter(
           find.descendant(
-            of: find.byType(FloatingNavigationBar),
+            of: find.byType(GlassNavigationDock),
             matching: find.byWidgetPredicate(
               (w) => w is GlyphIcon && w.glyph == selectedGlyph,
             ),
@@ -213,4 +214,61 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'GlassNavigationDock omits resting selection fill while keeping drag lens',
+    (tester) async {
+      var selected = 0;
+      const destinations = [
+        NavigationDockDestination(
+          glyph: AppGlyphs.dashboard,
+          label: 'Dashboard',
+        ),
+        NavigationDockDestination(glyph: AppGlyphs.proxies, label: 'Proxies'),
+        NavigationDockDestination(glyph: AppGlyphs.profiles, label: 'Profiles'),
+        NavigationDockDestination(glyph: AppGlyphs.tools, label: 'Tools'),
+      ];
+
+      await tester.pumpWidget(
+        TestApp(
+          liquidGlass: LiquidGlassQuality.ultra,
+          child: StatefulBuilder(
+            builder: (_, setState) => Align(
+              alignment: Alignment.bottomCenter,
+              child: GlassNavigationDock(
+                destinations: destinations,
+                selectedIndex: selected,
+                onSelected: (index) => setState(() => selected = index),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final dock = find.byType(GlassNavigationDock);
+      final filledPillsAtRest = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(of: dock, matching: find.byType(DecoratedBox)),
+          )
+          .where((box) {
+            final decoration = box.decoration;
+            return decoration is ShapeDecoration &&
+                decoration.color != null &&
+                decoration.color!.a > 0;
+          });
+      expect(filledPillsAtRest, isEmpty);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Dashboard')),
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+      await gesture.moveTo(tester.getCenter(find.text('Tools')));
+      await tester.pump(const Duration(milliseconds: 80));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(selected, 3);
+    },
+  );
 }

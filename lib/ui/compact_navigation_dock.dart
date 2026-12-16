@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:fl_clash/ui/glass_navigation_dock.dart';
+import 'package:fl_clash/ui/glass_navigation_dock_layout.dart';
 import 'package:fl_clash/ui/scroll_chrome.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/physics.dart'
     show SpringDescription, SpringSimulation, Tolerance;
 import 'package:flutter/widgets.dart';
-import 'package:prism_ui/hct/hct.dart';
 import 'package:prism_ui/icons/icons.dart' show GlyphIcon;
 import 'package:prism_ui/prism_ui.dart';
 
@@ -20,167 +21,15 @@ final _expandSpring = SpringDescription.withDurationAndBounce(
 );
 const _springTolerance = Tolerance(distance: 0.008, velocity: 0.06);
 
-const _edge = 21.0;
-const _barPadding = 4.0;
-const _iconSize = 28.0;
-const _labelGap = 1.0;
-const _labelInset = 2.0;
-const _labelSize = 10.0;
-const _labelLeading = 12.0;
-const _contentLift = 1.0;
-const _minLabelSize = 9.0;
-const _minCell = 54.0;
-const _titleRoom = 12.0;
-const _crowdedOverlap = 20.0;
-const _minFourLens = 94.0;
-
-typedef _Spread = ({
-  double rest,
-  double reach,
-  double most,
-  double loose,
-  double slack,
-});
-
-const _fiveSpread = (
-  rest: 8.25,
-  reach: 34.0,
-  most: 20.0,
-  loose: 22.0,
-  slack: 78.0,
-);
-
-_Spread _fourSpread({required bool shortTitles}) => (
-  rest: shortTitles ? 40 / 3 : 28 / 3,
-  reach: 40.0,
-  most: 22.0,
-  loose: 28.0,
-  slack: 82.0,
-);
-
-class _RestDockLayout {
-  _RestDockLayout({
-    required this.inset,
-    required this.cells,
-    required this.lenses,
-  }) : centers = _centersOf(inset, cells);
-
-  factory _RestDockLayout.even(double span, int count, double lens) {
-    if (count <= 1) {
-      return _RestDockLayout(
-        inset: _barPadding,
-        cells: [if (count == 1) math.max(span - _barPadding * 2, 0)],
-        lenses: [if (count == 1) span],
-      );
-    }
-    final overlap = (lens * count - span) / (count - 1);
-    return _RestDockLayout(
-      inset: overlap / 2,
-      cells: List.filled(count, math.max(lens - overlap, 0)),
-      lenses: List.filled(count, lens),
-    );
-  }
-
-  factory _RestDockLayout.titled(
-    double span,
-    List<double> rooms,
-    double overlap,
-  ) {
-    final room = math.max(span - overlap, 0.0);
-    final total = rooms.fold(0.0, (sum, value) => sum + value);
-    final cells = total <= room
-        ? [for (final want in rooms) want * room / total]
-        : _squeezeRooms(rooms, room);
-    return _RestDockLayout(
-      inset: overlap / 2,
-      cells: cells,
-      lenses: [for (final cell in cells) cell + overlap],
-    );
-  }
-
-  final double inset;
-  final List<double> cells;
-  final List<double> lenses;
-  final List<double> centers;
-
-  static List<double> _centersOf(double inset, List<double> cells) {
-    final centers = <double>[];
-    var x = inset;
-    for (final cell in cells) {
-      centers.add(x + cell / 2);
-      x += cell;
-    }
-    return centers;
-  }
-
-  static List<double> _squeezeRooms(List<double> rooms, double room) {
-    final floor = math.min(room / rooms.length, _iconSize + _labelInset * 2);
-    final wide = rooms.toList()..sort((a, b) => b.compareTo(a));
-    var cut = 0.0;
-    var taken = 0.0;
-    for (var count = 1; count <= wide.length; count++) {
-      taken += wide[count - 1];
-      cut = (taken - (room - (wide.length - count) * floor)) / count;
-      if (count == wide.length || wide[count] - cut <= floor) {
-        break;
-      }
-    }
-    return [for (final want in rooms) math.max(want - cut, floor)];
-  }
-}
-
-/// Mirrors Prism's `_dockLayout` so the morphing surface lands pixel-identical
-/// to `NavigationDock` across 2-5 destinations and all locales.
-_RestDockLayout _computeDockLayout(double span, List<double> titles) {
-  final count = titles.length;
-  if (count <= 3) {
-    return _RestDockLayout.even(
-      span,
-      count,
-      (span + _barPadding * 2 * (count - 1)) / math.max(count, 1),
-    );
-  }
-  final widest = titles.reduce(math.max);
-  final rooms = [
-    for (final title in titles) math.max(_minCell, title + _titleRoom),
-  ];
-  final shortTitles = widest + _titleRoom <= _minCell;
-  final spread = count == 4
-      ? _fourSpread(shortTitles: shortTitles)
-      : _fiveSpread;
-  final wanted = rooms.reduce((sum, room) => sum + room);
-  if (span < wanted + spread.slack) {
-    return _RestDockLayout.titled(span, rooms, _crowdedOverlap);
-  }
-  final lens = math.max(
-    (span + spread.rest * (count - 1)) / count,
-    widest + spread.reach,
-  );
-  if ((lens * count - span) / (count - 1) > spread.most) {
-    return _RestDockLayout.titled(span, rooms, spread.loose);
-  }
-  return _RestDockLayout.even(
-    span,
-    count,
-    count == 4 && shortTitles ? math.max(lens, _minFourLens) : lens,
-  );
-}
-
-({double width, double height}) _measureDockLabel(
-  BuildContext context,
-  String label,
-  TextStyle style,
-) {
-  final painter = TextPainter(
-    text: TextSpan(text: label, style: style),
-    textScaler: MediaQuery.textScalerOf(context),
-    textDirection: Directionality.of(context),
-    maxLines: 1,
-  )..layout();
-  final size = (width: painter.width, height: painter.height);
-  painter.dispose();
-  return size;
-}
+const _edge = dockEdgeMargin;
+const _barPadding = dockBarPadding;
+const _iconSize = dockIconSize;
+const _labelGap = dockLabelGap;
+const _labelInset = dockLabelInset;
+const _labelSize = dockLabelSize;
+const _labelLeading = dockLabelLeading;
+const _contentLift = dockContentLift;
+const _minLabelSize = dockMinLabelSize;
 
 class CompactNavigationDock extends StatefulWidget {
   const CompactNavigationDock({
@@ -294,8 +143,7 @@ class _CompactNavigationDockState extends State<CompactNavigationDock>
         last.locale != key.locale) {
       _measuredFor = key;
       _labelSizes = [
-        for (final label in key.labels)
-          _measureDockLabel(context, label, style),
+        for (final label in key.labels) measureDockLabel(context, label, style),
       ];
     }
     return _labelSizes;
@@ -327,7 +175,7 @@ class _CompactNavigationDockState extends State<CompactNavigationDock>
       0.0,
       (maxHeight, label) => math.max(maxHeight, label.height),
     );
-    final dock = NavigationDock(
+    final dock = GlassNavigationDock(
       destinations: widget.destinations,
       selectedIndex: safeIndex,
       onSelected: widget.onSelected,
@@ -345,7 +193,7 @@ class _CompactNavigationDockState extends State<CompactNavigationDock>
           final fullWidth = math.min(available, dockCap);
           final diameter = math.min(CompactNavigationDock._diameter, fullWidth);
           final fullMargin = (constraints.maxWidth - fullWidth) / 2;
-          final restLayout = _computeDockLayout(
+          final restLayout = computeDockLayout(
             math.max(0.0, fullWidth - _barPadding * 2),
             [for (final label in measuredLabels) label.width],
           );
@@ -538,7 +386,7 @@ class _MorphDestinations extends StatelessWidget {
   final bool expanding;
   final bool onRight;
   final double progress;
-  final _RestDockLayout restLayout;
+  final DockLayout restLayout;
   final double screenWidth;
   final double diameter;
   final double fullWidth;
@@ -551,16 +399,6 @@ class _MorphDestinations extends StatelessWidget {
   final double lineHeight;
   final ColorScheme colors;
   final bool glass;
-
-  Color _platterColor() {
-    if (!glass) {
-      return SurfaceLevel.floatingOf(colors).next.colorOf(colors);
-    }
-    final tone = colors.brightness == Brightness.dark ? 4.0 : 90.0;
-    final secondary = Hct.fromInt(colors.secondary.toARGB32());
-    final hct = Hct.from(secondary.hue, secondary.chroma, tone);
-    return Color(hct.toInt()).withValues(alpha: 0.85);
-  }
 
   /// Maps a resting bar X into the live capsule; past [fullWidth] it scales
   /// proportionally so icons follow the elastic overshoot smoothly to rest.
@@ -580,7 +418,6 @@ class _MorphDestinations extends StatelessWidget {
     final labelOpacity = expanding
         ? (1 - (progress - 0.04) / 0.56).clamp(0.0, 1.0)
         : (1 - progress / 0.32).clamp(0.0, 1.0);
-    final platterOpacity = (1 - progress / 0.65).clamp(0.0, 1.0);
     final selected = destinations[selectedIndex];
     final restScreenX =
         fullLeft + _barPadding + restLayout.centers[selectedIndex];
@@ -612,13 +449,6 @@ class _MorphDestinations extends StatelessWidget {
       collapsedIconTop,
       progress,
     )!;
-
-    final restLensWidth =
-        restLayout.lenses[selectedIndex] *
-        (capsuleWidth > fullWidth ? capsuleWidth / fullWidth : 1.0);
-    final platterHeight = math.max(0.0, capsuleHeight - _barPadding * 2);
-    final platterWidth = lerpDouble(restLensWidth, platterHeight, progress)!;
-    final platterColor = _platterColor();
     final selectedBoxWidth = math.max(restLayout.cells[selectedIndex], 64.0);
 
     return IgnorePointer(
@@ -626,21 +456,6 @@ class _MorphDestinations extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            if (platterOpacity > 0.005)
-              Positioned(
-                left: selectedX - platterWidth / 2,
-                top: (capsuleHeight - platterHeight) / 2,
-                width: platterWidth,
-                height: platterHeight,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: platterColor.withValues(
-                      alpha: platterColor.a * platterOpacity,
-                    ),
-                    shape: AppShape.full,
-                  ),
-                ),
-              ),
             if (othersOpacity > 0.005)
               for (var i = 0; i < destinations.length; i++)
                 if (i != selectedIndex)
