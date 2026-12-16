@@ -8,7 +8,6 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/outbound_info_reveal.dart';
-import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -298,10 +297,6 @@ class _RunTimeValue extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return RollingFigure(
-      label: getTimeText(ref.watch(runTimeProvider)),
-      style: _cellStyle(context),
-      cadence: RollingFigureCadence.live,
-    );
+    return _CellText(getTimeText(ref.watch(runTimeProvider)));
   }
 }

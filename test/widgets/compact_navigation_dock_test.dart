@@ -216,7 +216,8 @@ void main() {
   }
 
   testWidgets(
-    'GlassNavigationDock omits resting selection fill while keeping drag lens',
+    'GlassNavigationDock draws a neutral achromatic resting capsule and '
+    'supports drag selection',
     (tester) async {
       var selected = 0;
       const destinations = [
@@ -256,8 +257,13 @@ void main() {
             return decoration is ShapeDecoration &&
                 decoration.color != null &&
                 decoration.color!.a > 0;
-          });
-      expect(filledPillsAtRest, isEmpty);
+          })
+          .toList();
+      expect(filledPillsAtRest, hasLength(1));
+      final color =
+          (filledPillsAtRest.single.decoration as ShapeDecoration).color!;
+      expect(color.r, closeTo(color.g, 1e-6));
+      expect(color.g, closeTo(color.b, 1e-6));
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Dashboard')),

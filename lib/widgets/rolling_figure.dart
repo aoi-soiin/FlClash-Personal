@@ -77,7 +77,7 @@ class _RollingFigureState extends State<RollingFigure>
     if (widget.cadence != oldWidget.cadence) {
       _motion.duration = widget.cadence.duration;
     }
-    if (!widget.enabled) {
+    if (!widget.enabled || ModalRoute.of(context)?.isCurrent == false) {
       _previous = widget.label;
       _plan = RollingFigurePlan.empty;
       _motion.value = 1;

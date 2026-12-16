@@ -5,7 +5,6 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
-import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,8 +80,9 @@ class _RunTime extends ConsumerWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: AlignmentDirectional.centerStart,
-        child: RollingFigure(
-          label: getTimeText(runTime),
+        child: Text(
+          getTimeText(runTime),
+          maxLines: 1,
           style: DashboardText.figure(
             context,
             style,
@@ -90,7 +90,6 @@ class _RunTime extends ConsumerWidget {
                 ? context.colorScheme.onSurfaceVariant
                 : null,
           ),
-          cadence: RollingFigureCadence.live,
         ),
       ),
     );

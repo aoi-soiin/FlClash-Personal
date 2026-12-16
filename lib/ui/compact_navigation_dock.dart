@@ -418,6 +418,7 @@ class _MorphDestinations extends StatelessWidget {
     final labelOpacity = expanding
         ? (1 - (progress - 0.04) / 0.56).clamp(0.0, 1.0)
         : (1 - progress / 0.32).clamp(0.0, 1.0);
+    final platterOpacity = (1 - progress / 0.65).clamp(0.0, 1.0);
     final selected = destinations[selectedIndex];
     final restScreenX =
         fullLeft + _barPadding + restLayout.centers[selectedIndex];
@@ -449,6 +450,12 @@ class _MorphDestinations extends StatelessWidget {
       collapsedIconTop,
       progress,
     )!;
+    final restLensWidth =
+        restLayout.lenses[selectedIndex] *
+        (capsuleWidth > fullWidth ? capsuleWidth / fullWidth : 1.0);
+    final platterHeight = math.max(0.0, capsuleHeight - _barPadding * 2);
+    final platterWidth = lerpDouble(restLensWidth, platterHeight, progress)!;
+    final platterColor = neutralDockPlatterColor(colors);
     final selectedBoxWidth = math.max(restLayout.cells[selectedIndex], 64.0);
 
     return IgnorePointer(
@@ -456,6 +463,21 @@ class _MorphDestinations extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
+            if (platterOpacity > 0.005)
+              Positioned(
+                left: selectedX - platterWidth / 2,
+                top: (capsuleHeight - platterHeight) / 2,
+                width: platterWidth,
+                height: platterHeight,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: platterColor.withValues(
+                      alpha: platterColor.a * platterOpacity,
+                    ),
+                    shape: AppShape.full,
+                  ),
+                ),
+              ),
             if (othersOpacity > 0.005)
               for (var i = 0; i < destinations.length; i++)
                 if (i != selectedIndex)

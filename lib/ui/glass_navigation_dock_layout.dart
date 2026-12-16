@@ -19,6 +19,13 @@ const dockLabelLeading = 12.0;
 const dockContentLift = 1.0;
 const dockMinLabelSize = 9.0;
 
+Color neutralDockPlatterColor(ColorScheme colorScheme) {
+  final dark = colorScheme.brightness == Brightness.dark;
+  return dark
+      ? const Color(0xFFFFFFFF).withValues(alpha: 0.11)
+      : const Color(0xFF000000).withValues(alpha: 0.065);
+}
+
 const _minCell = 54.0;
 const _titleRoom = 12.0;
 const _crowdedOverlap = 20.0;

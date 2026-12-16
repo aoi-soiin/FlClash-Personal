@@ -522,29 +522,31 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   }) {
     if (widget.destinations.isEmpty) return const [];
     final colorScheme = context.colorScheme;
+    final platter = neutralDockPlatterColor(colorScheme);
     final strength = colorScheme.brightness == Brightness.dark ? 3.0 : 1.0;
     return [
-      if (!glass && _lifted)
-        AnimatedBuilder(
-          animation: _motion,
-          builder: (_, _) {
-            final rect = lensRect();
-            return PositionedDirectional(
-              start: rect.left,
-              top: rect.top,
-              width: rect.width,
-              height: rect.height,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: colorScheme.onSurface.withValues(
-                    alpha: 0.08 * _lift.value.clamp(0.0, 1.0),
-                  ),
-                  shape: AppShape.full,
-                ),
-              ),
-            );
-          },
-        ),
+      AnimatedBuilder(
+        animation: _motion,
+        builder: (_, _) {
+          final rect = lensRect();
+          final lifted = _lift.value.clamp(0.0, 1.0);
+          final color = glass
+              ? platter.withValues(alpha: platter.a * (1 - lifted))
+              : Color.alphaBlend(
+                  colorScheme.onSurface.withValues(alpha: 0.06 * lifted),
+                  platter,
+                );
+          return PositionedDirectional(
+            start: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(color: color, shape: AppShape.full),
+            ),
+          );
+        },
+      ),
       if (glass)
         AnimatedBuilder(
           animation: _motion,
