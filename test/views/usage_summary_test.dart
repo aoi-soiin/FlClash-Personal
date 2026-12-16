@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/ui/percent_ring.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/views/usage/usage.dart';
 import 'package:fl_clash/views/usage/usage_summary.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -222,5 +223,35 @@ void main() {
 
     _expectHeader(tester, 'Feb 26 Mon', 'Feb 26 – Mar 3');
     expect(find.text('2 weeks ago'), findsNothing);
+  });
+
+  testWidgets('domain rank row splits proxy and direct bar segments', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const TestApp(
+        wrapInProviderScope: true,
+        child: Center(
+          child: SizedBox(
+            width: 320,
+            child: UsageRankRow(
+              dimension: UsageDimension.domain,
+              rank: (name: 'example.com', up: 25, down: 75, direct: 40),
+              largest: 100,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final bars = tester
+        .widgetList<AnimatedFractionallySizedBox>(
+          find.byType(AnimatedFractionallySizedBox),
+        )
+        .toList();
+    expect(bars, hasLength(2));
+    expect(bars.first.widthFactor, closeTo(1.0, 0.01));
+    expect(bars.last.widthFactor, closeTo(0.6, 0.01));
   });
 }

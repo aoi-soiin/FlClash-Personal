@@ -111,18 +111,19 @@ void main() {
           glass: glass,
           locale: const Locale('zh'),
         );
-        await _until(tester, () => _shows(find.byType(UsageFigures)));
+        await _until(tester, () => _shows(find.text('0 B')));
         final picker = find.byType(UsagePeriodPicker);
         final track = tester.getRect(picker);
         expect(track.width, greaterThanOrEqualTo(120));
-        final ring = tester.getRect(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is CustomPaint && widget.painter is PercentRingPainter,
-          ),
+        final arcFinder = find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint && widget.painter is PercentArcPainter,
         );
-        expect(ring.width, 84);
-        expect(ring.center.dx, closeTo(track.center.dx, 0.1));
+        expect(arcFinder, findsOneWidget);
+        expect(
+          tester.getRect(arcFinder),
+          tester.getRect(find.byType(UsageTodayCard)),
+        );
         final day = tester.getRect(find.text('\u4eca\u5929'));
         final week = tester.getRect(find.text('\u672c\u5468'));
         final month = tester.getRect(find.text('\u672c\u6708'));

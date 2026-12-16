@@ -526,7 +526,7 @@ class UsageRankRow extends ConsumerWidget {
         child: _RankBar(
           key: ValueKey((dimension, rank.name)),
           total: total,
-          direct: dimension == UsageDimension.app ? rank.direct : 0,
+          direct: rank.direct,
           largest: largest,
         ),
       ),

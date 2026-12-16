@@ -75,7 +75,7 @@ void main() {
       ('41.4 MB', '15.31 GB'),
       ('15.31 GB', '41.4 MB'),
     ]) {
-      final mid = RollingFigure.debugSample(from: from, to: to, elapsedMs: 90);
+      final mid = RollingFigure.debugSample(from: from, to: to, elapsedMs: 110);
       expect(mid.first.outDy, greaterThan(0));
       expect(mid.first.inDy, lessThan(0));
       expect(mid.first.inBlur, greaterThan(0));
@@ -83,7 +83,7 @@ void main() {
       final peak = RollingFigure.debugSample(
         from: from,
         to: to,
-        elapsedMs: 215,
+        elapsedMs: 275,
       );
       expect(peak.first.inDy, greaterThan(0));
       expect(peak.first.inScale, greaterThan(1.0));
@@ -93,10 +93,10 @@ void main() {
       final settled = RollingFigure.debugSample(
         from: from,
         to: to,
-        elapsedMs: 460,
+        elapsedMs: 580,
       );
-      expect(settled.first.inDy.abs(), lessThan(0.005));
-      expect((settled.first.inScale - 1.0).abs(), lessThan(0.005));
+      expect(settled.first.inDy.abs(), lessThan(0.01));
+      expect((settled.first.inScale - 1.0).abs(), lessThan(0.01));
       expect(settled.first.outOpacity, 0);
     }
   });

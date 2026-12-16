@@ -46,3 +46,84 @@ class PercentRingPainter extends CustomPainter {
       oldDelegate.off != off ||
       oldDelegate.strokeScale != strokeScale;
 }
+
+class PercentArcPainter extends CustomPainter {
+  const PercentArcPainter({
+    required this.value,
+    required this.empty,
+    required this.on,
+    required this.off,
+    required this.wash,
+    required this.textDirection,
+  });
+
+  static const _ticks = 34;
+
+  final double value;
+  final bool empty;
+  final Color on;
+  final Color off;
+  final Color wash;
+  final TextDirection textDirection;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rtl = textDirection == TextDirection.rtl;
+    if (rtl) {
+      canvas
+        ..save()
+        ..translate(size.width, 0)
+        ..scale(-1, 1);
+    }
+    final center = Offset(size.width * 0.985, -size.height * 0.23);
+    final radius = math.min(size.width * 0.53, size.height * 1.04);
+    const startAngle = math.pi * 0.94;
+    const endAngle = math.pi * 0.50;
+
+    final washPath = Path()
+      ..moveTo(center.dx, center.dy)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: math.max(0, radius - 11)),
+        endAngle,
+        startAngle - endAngle,
+        false,
+      )
+      ..close();
+    canvas.drawPath(washPath, Paint()..color = wash);
+
+    final clamped = value.clamp(0.0, 1.0);
+    final lit = empty
+        ? 0
+        : math.max(clamped > 0 ? 1 : 0, (clamped * _ticks).round());
+    final paint = Paint()
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+
+    for (var i = 0; i < _ticks; i++) {
+      final frac = i / (_ticks - 1);
+      final angle = startAngle - frac * (startAngle - endAngle);
+      final len = i % 5 == 0 ? 13.0 : 8.0;
+      final dir = Offset(math.cos(angle), math.sin(angle));
+      paint.color = i < lit ? on : off;
+      canvas.drawLine(
+        center + dir * radius,
+        center + dir * (radius - len),
+        paint,
+      );
+    }
+
+    if (rtl) {
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(PercentArcPainter oldDelegate) =>
+      oldDelegate.value != value ||
+      oldDelegate.empty != empty ||
+      oldDelegate.on != on ||
+      oldDelegate.off != off ||
+      oldDelegate.wash != wash ||
+      oldDelegate.textDirection != textDirection;
+}

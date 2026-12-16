@@ -44,7 +44,7 @@ class _RollingFigureState extends State<RollingFigure>
     with SingleTickerProviderStateMixin {
   late final _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 460),
+    duration: const Duration(milliseconds: 580),
     value: 1,
   );
   String _previous = '';

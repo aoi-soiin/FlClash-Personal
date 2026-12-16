@@ -4,23 +4,23 @@ import 'dart:ui' as ui;
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
-const rollingFigureTotalMs = 460.0;
-const rollingFigureWidthMs = 240.0;
+const rollingFigureTotalMs = 580.0;
+const rollingFigureWidthMs = 300.0;
 const rollingFigureWidthCurve = Cubic(0.22, 1.0, 0.36, 1.0);
 
-const _staggerMs = 24.0;
-const _maxStaggerSpanMs = 120.0;
-const _exitMs = 150.0;
-const _enterDelayMs = 36.0;
-const _enterFadeMs = 115.0;
-const _enterBlurMs = 140.0;
+const _staggerMs = 36.0;
+const _maxStaggerSpanMs = 210.0;
+const _exitMs = 190.0;
+const _enterDelayMs = 44.0;
+const _enterFadeMs = 145.0;
+const _enterBlurMs = 175.0;
 const _travel = 0.48;
 const _exitScale = 0.74;
 const _enterStartScale = 0.74;
 
 final _enterSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 250),
-  bounce: 0.28,
+  duration: const Duration(milliseconds: 310),
+  bounce: 0.26,
 );
 final _enterSim = SpringSimulation(_enterSpring, 0.0, 1.0, 0.0);
 final _unitStart = RegExp(r'[^0-9.,]');
