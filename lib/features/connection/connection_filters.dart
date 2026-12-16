@@ -6,6 +6,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 
+part 'connection_quick_filters.dart';
+
 enum ConnectionStatus { all, active, failed }
 
 extension ConnectionStatusExt on ConnectionStatus {
@@ -31,29 +33,6 @@ extension ConnectionStatusExt on ConnectionStatus {
     ConnectionStatus.active => appLocalizations.noActiveConnections,
     ConnectionStatus.failed => appLocalizations.noFailedConnections,
   };
-}
-
-@immutable
-class QuickFilterOption {
-  final String label;
-  final int count;
-  final bool selected;
-  final VoidCallback onToggle;
-
-  const QuickFilterOption({
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onToggle,
-  });
-}
-
-@immutable
-class QuickFilterGroup {
-  final String title;
-  final List<QuickFilterOption> options;
-
-  const QuickFilterGroup({required this.title, required this.options});
 }
 
 /// A list's filters: one of [statuses], the first keeping all, values of the
@@ -199,181 +178,9 @@ class ConditionFilterController<T extends Object, S extends Enum>
     }
   }
 
-  List<QuickFilterGroup> quickGroups() {
-    final builder = _quickGroupsOf;
-    if (builder == null) {
-      return const [];
-    }
-    final items = [
-      for (final item in _offered())
-        if (statusHolds(_status, item)) item,
-    ];
-    return [
-      for (final group in builder(this, items))
-        if (group.options.isNotEmpty) group,
-    ];
-  }
-
-  QuickFilterGroup facetQuickGroup(
-    RecordFacetKind kind, {
-    required String title,
-    required List<T> items,
-    int? limit,
-    Iterable<String> Function(T item)? valuesOf,
-    bool Function(String value)? exclude,
-  }) {
-    final facet = facetOf(kind);
-    if (facet == null) {
-      return QuickFilterGroup(title: title, options: const []);
-    }
-    final field = fieldOf(kind);
-    final selected = <String>{
-      for (final filter in filters)
-        if (filter.kind == kind) filter.value,
-      if (field != null)
-        for (final condition in _conditions)
-          if (!condition.excludes &&
-              condition.field == field &&
-              condition.match == ConditionMatch.equals)
-            condition.value,
-    };
-    final counts = <String, int>{};
-    final reader = valuesOf ?? facet.valuesOf;
-    for (final item in items) {
-      for (final value in reader(item).toSet()) {
-        if (value.isEmpty) {
-          continue;
-        }
-        if (exclude != null && exclude(value) && !selected.contains(value)) {
-          continue;
-        }
-        counts[value] = (counts[value] ?? 0) + 1;
-      }
-    }
-    final values = _rankQuickValues(
-      counts: counts,
-      selected: selected,
-      order: facet.order,
-      labelOf: facet.label,
-      limit: limit,
-    );
-    return QuickFilterGroup(
-      title: title,
-      options: [
-        for (final value in values)
-          QuickFilterOption(
-            label: facet.label(value),
-            count: counts[value] ?? 0,
-            selected: selected.contains(value),
-            onToggle: () => _toggleFacetOrEquals(kind, field, value),
-          ),
-      ],
-    );
-  }
-
-  QuickFilterGroup fieldQuickGroup(
-    RecordField<T> field, {
-    required List<T> items,
-    int limit = 5,
-    bool Function(String value)? exclude,
-  }) {
-    final selected = <String>{
-      for (final condition in _conditions)
-        if (!condition.excludes &&
-            condition.field == field &&
-            condition.match == ConditionMatch.equals)
-          condition.value,
-    };
-    final counts = <String, int>{};
-    for (final item in items) {
-      for (final value in suggestedValuesOf(field, item).toSet()) {
-        if (value.isEmpty) {
-          continue;
-        }
-        if (exclude != null && exclude(value) && !selected.contains(value)) {
-          continue;
-        }
-        counts[value] = (counts[value] ?? 0) + 1;
-      }
-    }
-    final values = _rankQuickValues(
-      counts: counts,
-      selected: selected,
-      order: const [],
-      labelOf: (value) => value,
-      limit: limit,
-    );
-    return QuickFilterGroup(
-      title: field.label,
-      options: [
-        for (final value in values)
-          QuickFilterOption(
-            label: value,
-            count: counts[value] ?? 0,
-            selected: selected.contains(value),
-            onToggle: () => toggleCondition(
-              RecordCondition(field, value, match: ConditionMatch.equals),
-            ),
-          ),
-      ],
-    );
-  }
-
-  void _toggleFacetOrEquals(
-    RecordFacetKind kind,
-    RecordField<T>? field,
-    String value,
-  ) {
-    final filter = RecordFilter(kind, value);
-    final equals = field == null
-        ? null
-        : RecordCondition(field, value, match: ConditionMatch.equals);
-    final hasFilter = filters.contains(filter);
-    final hasEquals = equals != null && _conditions.contains(equals);
-    if (hasFilter || hasEquals) {
-      if (hasFilter) {
-        remove(filter);
-      }
-      if (hasEquals) {
-        removeCondition(equals);
-      }
-      return;
-    }
-    add(filter);
-  }
-
-  static List<String> _rankQuickValues({
-    required Map<String, int> counts,
-    required Set<String> selected,
-    required List<String> order,
-    required String Function(String value) labelOf,
-    required int? limit,
-  }) {
-    final present = counts.keys.toList();
-    int compare(String a, String b) {
-      if (order.isNotEmpty) {
-        final rankA = order.indexOf(a);
-        final rankB = order.indexOf(b);
-        final orderedA = rankA < 0 ? order.length : rankA;
-        final orderedB = rankB < 0 ? order.length : rankB;
-        if (orderedA != orderedB) {
-          return orderedA - orderedB;
-        }
-      }
-      final byCount = (counts[b] ?? 0) - (counts[a] ?? 0);
-      if (byCount != 0) {
-        return byCount;
-      }
-      return labelOf(a).toLowerCase().compareTo(labelOf(b).toLowerCase());
-    }
-
-    present.sort(compare);
-    final kept = limit == null ? present : present.take(limit).toList();
-    final merged = {...kept, ...selected}.toList();
-    if (order.isNotEmpty) {
-      merged.sort(compare);
-    }
-    return merged;
+  void _setConditions(List<RecordCondition<T>> next) {
+    _conditions = next;
+    notifyListeners();
   }
 
   void replace(Object previous, RecordCondition<T> next) {

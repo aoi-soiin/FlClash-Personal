@@ -136,8 +136,8 @@ void main() {
   );
 
   testWidgets(
-    'filter funnel opens chip bubble with dynamic routes, filters live, resets, '
-    'and opens add condition dialog',
+    'filter funnel opens inline operator bubble, excludes quick chips, adds '
+    'inline conditions without dialog, and resets',
     (tester) async {
       seedRequests([
         _tracker(
@@ -158,6 +158,23 @@ void main() {
       await tester.tap(inFilterRow(find.byGlyph(AppGlyphs.filter)));
       await tester.pumpAndSettle();
 
+      expect(find.text(currentAppLocalizations.addCondition), findsNothing);
+      expect(
+        find.text(currentAppLocalizations.conditionContains),
+        findsOneWidget,
+      );
+      expect(
+        find.text(currentAppLocalizations.conditionNotContains),
+        findsOneWidget,
+      );
+      expect(
+        find.text(currentAppLocalizations.conditionEquals),
+        findsOneWidget,
+      );
+      expect(
+        find.text(currentAppLocalizations.conditionNotEquals),
+        findsOneWidget,
+      );
       expect(find.text(ConnectionRoute.direct.label), findsOneWidget);
       expect(find.text(ConnectionRoute.proxy.label), findsOneWidget);
       expect(find.text(ConnectionRoute.reject.label), findsNothing);
@@ -208,10 +225,31 @@ void main() {
       expect(targetOf('proxy.test'), findsOneWidget);
       expect(find.byType(ConditionBlock<TrackerInfo>), findsNothing);
 
-      await tester.tap(find.text(currentAppLocalizations.addCondition));
+      // Switch to not-equals and exclude WeChat from the quick chips.
+      await tester.tap(find.text(currentAppLocalizations.conditionNotEquals));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('WeChat'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(targetOf('direct.test'), findsNothing);
+      expect(targetOf('ads.test'), findsOneWidget);
+      expect(targetOf('proxy.test'), findsOneWidget);
+
+      await tester.tap(find.text(currentAppLocalizations.reset));
+      await tester.pumpAndSettle();
+
+      // Switch to contains and add an inline custom condition without a dialog.
+      await tester.tap(find.text(currentAppLocalizations.conditionContains));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), 'proxy');
+      await tester.pump();
+      await tester.tap(find.byGlyph(AppGlyphs.add));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(targetOf('proxy.test'), findsOneWidget);
+      expect(targetOf('direct.test'), findsNothing);
+      expect(targetOf('ads.test'), findsNothing);
       await teardownView(tester);
     },
   );
