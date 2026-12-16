@@ -17,6 +17,7 @@ import 'config/advanced.dart';
 import 'developer.dart';
 import 'disclaimer.dart';
 import 'theme.dart';
+import 'tools_search.dart';
 
 class ToolsView extends ConsumerStatefulWidget {
   const ToolsView({super.key});
@@ -27,6 +28,7 @@ class ToolsView extends ConsumerStatefulWidget {
 
 class _ToolViewState extends ConsumerState<ToolsView> {
   late final ScrollController _controller;
+  var _query = '';
 
   @override
   void initState() {
@@ -38,6 +40,13 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  void _handleSearch(String value) {
+    if (_query == value) {
+      return;
+    }
+    setState(() => _query = value);
   }
 
   Widget _buildNavigationMenuItem(NavigationItem navigationItem) {
@@ -75,11 +84,41 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
+  Widget _buildSearchBody(BuildContext context, {required bool developerMode}) {
+    final moreTools = ref.watch(moreToolsSelectorStateProvider);
+    final results = filterToolsSearchEntries(
+      context,
+      query: _query,
+      navigationItems: moreTools.navigationItems,
+      developerMode: developerMode,
+      localeItemBuilder: (_) => const _LocaleItem(),
+    );
+    return NullStatusSwitcher(
+      isEmpty: results.isEmpty,
+      isSearching: true,
+      nullStatus: NullStatus(
+        label: context.appLocalizations.noData,
+        illustration: NullStatusIllustration.data,
+      ),
+      child: PrismListView(
+        itemCount: 1,
+        itemBuilder: (_, _) => generateSection(
+          items: [for (final entry in results) entry.buildTile(context)],
+        ),
+        padding: context.listInsets.page(
+          top: context.sectionsTopPadding,
+          bottom: 20 + context.bottomInset,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final developerMode = ref.watch(
       appSettingProvider.select((state) => state.developerMode),
     );
+    final searching = _query.trim().isNotEmpty;
     final items = [
       Consumer(
         builder: (_, ref, _) {
@@ -97,17 +136,21 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     ];
     return Scaffold(
       title: context.appLocalizations.tools,
+      searchInBar: true,
+      searchState: AppBarSearchState(onSearch: _handleSearch),
       body: Builder(
-        builder: (context) => PrismListView(
-          key: toolsStoreKey,
-          controller: _controller,
-          itemCount: items.length,
-          itemBuilder: (_, index) => items[index],
-          padding: context.listInsets.page(
-            top: context.sectionsTopPadding,
-            bottom: 20 + context.bottomInset,
-          ),
-        ),
+        builder: (context) => searching
+            ? _buildSearchBody(context, developerMode: developerMode)
+            : PrismListView(
+                key: toolsStoreKey,
+                controller: _controller,
+                itemCount: items.length,
+                itemBuilder: (_, index) => items[index],
+                padding: context.listInsets.page(
+                  top: context.sectionsTopPadding,
+                  bottom: 20 + context.bottomInset,
+                ),
+              ),
       ),
     );
   }
