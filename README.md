@@ -1,145 +1,70 @@
-<div align="center">
+# FlClash Personal
 
-<img src="assets/images/icon.png" alt="FlClash" width="88">
+基于 [FlClash](https://github.com/concord-net/FlClash)（Concord 内核）的 Android 客户端，围绕仪表盘信息展示、流量统计可视化与移动端交互体验进行扩展。项目延续 FlClash 的设计语言与架构，在此基础上加入方形国旗、液态玻璃出站滑块、双波形流量背景、逻辑路由地图/地球、扇形刻度流量统计、滚动数字动效、可折叠胶囊导航、请求页快速筛选与工具页全局搜索。
 
-# FlClash
+当前版本基于 **FlClash v0.9.6**，面向 **Android ARM64** 设备发布。本项目为独立维护的非官方衍生版本。
 
-A multi-platform proxy client based on the Concord core. Simple to use, open source and ad-free.
+[下载最新版本](https://github.com/boie57/FlClash-Personal/releases/latest) · [版本记录](https://github.com/boie57/FlClash-Personal/releases) · [上游项目](https://github.com/concord-net/FlClash)
 
-**English** · [简体中文](README_zh_CN.md)
+## 新增特性
 
-[![Release](https://img.shields.io/github/v/release/concord-net/FlClash?style=flat-square&label=release)](https://github.com/concord-net/FlClash/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/concord-net/FlClash/total?style=flat-square&logo=github)](https://github.com/concord-net/FlClash/releases)
-[![License](https://img.shields.io/github/license/concord-net/FlClash?style=flat-square)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-channel-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/FlClash)
+### 仪表盘与方形国旗
 
-[Website](https://concord-net.github.io/FlClash) · [Download](#download) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
+默认采用 4 卡片布局（运行状态、出站与流量、逻辑路由、流量统计）。状态卡沿用经典信息结构，通过本地内置方形国旗展示出口 IP 所属国家或地区，显示时无需联网获取；无法匹配时回退为国家或地区代码。
 
-</div>
+### 液态玻璃出站卡片与双波形流量
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="snapshots/preview-dark.png">
-    <img alt="FlClash dashboard on a MacBook and a phone" src="snapshots/preview.png" width="92%">
-  </picture>
-</p>
+出站模式与实时网络速度整合于同一卡片，规则、全局、直连通过液态玻璃分段滑块点按或拖动切换；实时上传、下载两条柔化曲线铺满卡片背景并随流量平滑滚动。
 
-## Features
+### 逻辑路由地图与地球视图
 
-- **One app for Android, Windows, macOS and Linux**, with x64 and ARM64 builds on the desktop.
-- **Concord core** with rule routing, proxy groups, latency tests, system proxy and TUN mode.
-- **Profiles** from a subscription link or a file, with a built-in editor, override scripts, and custom rules,
-  proxies and proxy groups.
-- **Live views** of connections, requests, DNS queries and logs.
-- **Material You design with Apple-style interaction**: dynamic color, light and dark themes, continuous corners,
-  sheets that snap between heights, and layouts that adapt from phones to desktops, built on the
-  [prism_ui](https://github.com/chen08209/prism_ui) component library.
-- **Backup and restore** through WebDAV or a local file.
-- **Platform touches**: a Quick Settings tile, per-app proxy and Android TV support on Android; a tray menu and
-  global hotkeys on the desktop.
-- **Open source and ad-free**, licensed under GPL-3.0.
+通过本地地图展示本机、代理节点与目标服务器之间的逻辑路径，并提供本机 IP、节点名称与目标域名摘要。点按右上角地图图标可在平面地图与灰色地球之间切换，地球模式自动展开卡片，详情页支持拖动旋转。右上角提供独立隐私开关，一键以星号遮蔽路由摘要。
 
-## Download
+地理位置依据连接数据与本地信息估算，仅表示逻辑路由，不代表物理线路追踪或服务器真实位置。
 
-Get the latest build from [GitHub Releases](https://github.com/concord-net/FlClash/releases/latest), or open the
-[website](https://concord-net.github.io/FlClash#download), which picks the right file for your device.
+### 扇形刻度流量统计与二级详情
 
-| Platform | Packages | Notes |
-| --- | --- | --- |
-| Android | APK for `arm64` (arm64-v8a), `armv7` (armeabi-v7a) and `amd64` (x86_64) | Most phones use `arm64`. Also on the F-Droid repository below. |
-| Windows 10 and later | Installer (`.exe`) or portable `.zip`, for x64 and ARM64 | Pick ARM64 on Snapdragon and other ARM laptops. |
-| macOS 12 and later | DMG for Apple Silicon and Intel | Also on Homebrew. |
-| Linux | `.deb`, `.rpm` and AppImage, for x64 and ARM64 | See the tray note below. |
+仪表盘流量统计卡片以扇形刻度直观展示用量分布，支持独立切换日、周、月周期而不与详情页联动冲突。点击进入二级流量详情，可按应用、规则与域名分组查看用量，并直观展示域名维度的代理与直连流量占比。关键读数配备错峰模糊滚动数字动画。
 
-<p>
-  <a href="https://chen08209.github.io/FlClash-fdroid-repo/repo?fingerprint=789D6D32668712EF7672F9E58DEEB15FBD6DCEEC5AE7A4371EA72F2AAE8A12FD"><img alt="Get it on F-Droid" src="snapshots/get-it-on-fdroid.svg" height="56"></a>
-  <a href="https://github.com/concord-net/FlClash/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
-</p>
+### 导航栏样式与液态交互
 
-**Homebrew**
+在「主题 → 导航栏样式」中可选择悬浮、固定或胶囊。胶囊导航栏采用无色半透明外观，随滚动以弹簧形变收成左侧或右侧圆钮，点按即可展开；悬浮与固定样式统一液态滑动切换反馈。
 
-```bash
-brew tap chen08209/tap
-brew install --cask flclash
+### Android 请求页与工具页搜索
+
+- **请求页**：顶栏采用液态玻璃分段切换，新增弹簧展开的内联搜索栏以及快速筛选气泡，支持按状态、去向（含拦截）及四态运算符滑块快速组合条件。
+- **工具页**：右上角新增全局搜索入口，覆盖工具与设置项快速定位。
+
+### 应用内更新
+
+应用仅通过本仓库获取正式版更新，可在「关于」页面检查新版本、查看分组更新说明并下载安装包。下载流程包含 SHA-256 校验，安装由 Android 系统确认，无需 GitHub 账号或令牌。「关于 → 更多」提供本项目及上游 FlClash 的入口。
+
+## 下载与安装
+
+前往 [Releases](https://github.com/boie57/FlClash-Personal/releases/latest)，下载名称以 `android-arm64.apk` 结尾的安装包。
+
+- **首次安装**：适用于 Android ARM64 设备，可与官方版同时安装。
+- **已有个人版**：建议先导出配置备份，再直接覆盖安装，无需卸载。应用名称为 FlClash，包名为 `com.follow.clash.flagtest`。
+- **应用内升级**：已安装 `v0.9.5-personal.1` 及后续个人版的用户，可直接在「关于 → 检查更新」中获取本仓库发布的更新。
+
+## 版本维护
+
+`personal` 分支用于维护本项目，Release 标签中的 `personal.N` 仅作为仓库修订标识，应用内版本号显示为上游版本号；更新渠道固定为正式版。上游发布新基线版本后，本项目会在完成适配、验证与构建后发布对应版本。
+
+完整源码及固定版本的子模块源码随 Release 提供，附件名称为 `FlClash-v<版本>-source.zip`。GitHub 自动生成的 Source code ZIP 不包含子模块的完整内容。
+
+## 从源码构建
+
+准备 Flutter 3.50、Dart 3.14、Go 1.27、Rust、JDK 17、Android SDK 37 和 NDK 28.2，并初始化仓库指定的子模块（`concord` 与 `plugins/prism_ui`）。在项目根目录运行：
+
+```powershell
+.\tool\build_personal_android.ps1 -BuildNumber 2026121601 -ReleaseTag v0.9.6-personal.1
 ```
 
-**macOS first launch**
+构建参数见 [个人版构建脚本](tool/build_personal_android.ps1)。
 
-The app is not notarized, so macOS refuses to open it the first time. After dragging it to Applications, run
-`xattr -dr com.apple.quarantine /Applications/FlClash*.app`, or choose Open Anyway under System Settings > Privacy &
-Security. Later updates install from inside the app.
+## 来源与许可
 
-**Linux tray icon**
+本项目基于 FlClash，按仓库中的 [GPL-3.0 许可证](LICENSE) 提供源码及修改。上游项目介绍见 [UPSTREAM_README.md](UPSTREAM_README.md)。Concord 核心、Prism UI 及其他组件的来源与许可随源码提供。
 
-The tray icon is a StatusNotifierItem. KDE Plasma, XFCE and most panels show it as is; GNOME needs the
-AppIndicator and KStatusNotifierItem Support extension.
-
-**Unattended desktop**
-
-FlClash starts the core only after the disclaimer is accepted. Where nobody can click it, such as a container, set
-`FLCLASH_ACCEPT_DISCLAIMER=1` in the app's environment to accept it on first launch.
-
-## Usage
-
-**Import a profile from a link.** Opening a link in this form imports the subscription into FlClash. The `clashmeta://`
-and `flclash://` schemes work the same way.
-
-```text
-clash://install-config?url=<URL-encoded subscription link>
-```
-
-**Automate on Android.** Tasker, MacroDroid and similar apps can start, stop or toggle the proxy by starting an
-activity with one of these actions:
-
-```text
-com.follow.clash.action.START
-com.follow.clash.action.STOP
-com.follow.clash.action.TOGGLE
-```
-
-From a computer, the same works over adb:
-
-```bash
-adb shell am start -a com.follow.clash.action.TOGGLE
-```
-
-## Build from source
-
-You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 (release builds use 3.50.2),
-[Go](https://go.dev/dl/) 1.27 and [Rust](https://rustup.rs/) installed through rustup. Each platform builds on its own
-host, except Android, which builds anywhere.
-
-```bash
-git clone --recursive https://github.com/concord-net/FlClash.git
-cd FlClash
-flutter pub get
-dart run tool/package.dart android   # or windows, macos, linux
-```
-
-Packages land in `dist/`. The Go core and the Rust libraries are compiled as part of the Flutter build.
-
-| Platform | Also needed |
-| --- | --- |
-| Android | Android SDK with the NDK. Add `--arch arm64` to build a single ABI. |
-| Windows | GCC (MinGW-w64) for the core and [Inno Setup](https://jrsoftware.org/isinfo.php) 6 for the installer. |
-| macOS | Xcode and Node.js. The script installs `appdmg` through npm. |
-| Linux | Debian or Ubuntu. The script installs the build packages with apt and downloads `appimagetool`. |
-
-Run `dart run tool/package.dart --help` for the remaining options, such as `--targets` to build only some package formats or `--dry-run` to list the files a run would write.
-
-## Support
-
-Starring the repository is the easiest way to support the project. Questions and announcements go to the
-[Telegram channel](https://t.me/FlClash); bugs and feature requests go to
-[GitHub Issues](https://github.com/concord-net/FlClash/issues).
-
-<a href="https://star-history.com/#concord-net/FlClash&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=concord-net/FlClash&type=Date&theme=dark">
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=concord-net/FlClash&type=Date" width="640">
-  </picture>
-</a>
-
-## License
-
-FlClash is released under the [GPL-3.0 license](LICENSE).
+国旗资源来源于 [离歌图标库](https://github.com/lige47/lige_icon) 和 [country-flags](https://github.com/hampusborgos/country-flags)，地图数据来源于 [Natural Earth](https://www.naturalearthdata.com/)。详细来源与授权记录见 [国旗资源说明](assets/images/flags/NOTICE.txt) 和 [地图资源说明](assets/data/routing/NOTICE.md)。
