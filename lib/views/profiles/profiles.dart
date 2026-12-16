@@ -9,6 +9,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/custom/custom.dart';
 import 'package:fl_clash/views/profiles/extend/extend.dart';
+import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -519,12 +520,24 @@ class ProfileItem extends ConsumerWidget {
             expire: subscriptionInfo?.expireDate,
             style: AppTextStyle.headline.of(context),
           ),
-          subtitle: Text(
-            _subtitle(context),
-            style: AppTextStyle.footnote.of(context).toLighter,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          subtitle: subscriptionInfo != null && subscriptionInfo.usage != null
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: RollingFigure(
+                    label: _subtitle(context),
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .toTabular
+                        .toLighter,
+                  ),
+                )
+              : Text(
+                  _subtitle(context),
+                  style: AppTextStyle.footnote.of(context).toLighter,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
         ),
       ),
     );

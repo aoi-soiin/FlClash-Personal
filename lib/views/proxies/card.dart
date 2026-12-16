@@ -5,6 +5,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -383,18 +384,30 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                     onTap: _handleTestCurrentDelay,
                     child: _withFocusRing(
                       context,
-                      Text(
-                        delay > 0
-                            ? '$delay ms'
-                            : delayFailureText(delay, context.appLocalizations),
-                        maxLines: 1,
-                        style: AppTextStyle.caption2
-                            .of(context, emphasized: true)
-                            .copyWith(
-                              overflow: TextOverflow.ellipsis,
-                              color: context.colorScheme.delayColor(delay),
+                      delay > 0
+                          ? RollingFigure(
+                              label: '$delay ms',
+                              style: AppTextStyle.caption2
+                                  .of(context, emphasized: true)
+                                  .toTabular
+                                  .copyWith(
+                                    color: context.colorScheme.delayColor(
+                                      delay,
+                                    ),
+                                  ),
+                            )
+                          : Text(
+                              delayFailureText(delay, context.appLocalizations),
+                              maxLines: 1,
+                              style: AppTextStyle.caption2
+                                  .of(context, emphasized: true)
+                                  .copyWith(
+                                    overflow: TextOverflow.ellipsis,
+                                    color: context.colorScheme.delayColor(
+                                      delay,
+                                    ),
+                                  ),
                             ),
-                      ),
                     ),
                   ),
           ),

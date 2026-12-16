@@ -202,19 +202,24 @@ class _MemoryOverview extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                total?.value ?? _pendingValue,
+              RollingFigure(
+                label: total?.value ?? _pendingValue,
                 style: AppTextStyle.title1
                     .of(context, emphasized: true)
+                    .toTabular
                     .copyWith(color: colorScheme.onSurface),
+                cadence: RollingFigureCadence.live,
+                enabled: _androidMemoryRolling,
               ),
               if (total != null) ...[
                 const SizedBox(width: 6),
-                Text(
-                  total.unit,
+                RollingFigure(
+                  label: total.unit,
                   style: AppTextStyle.headline
                       .of(context)
                       .copyWith(color: colorScheme.onSurfaceVariant),
+                  cadence: RollingFigureCadence.live,
+                  enabled: _androidMemoryRolling,
                 ),
               ],
             ],
@@ -320,10 +325,11 @@ class _MemoryRows {
       : ListItem(
           leading: icon == null ? null : GlyphIcon(icon),
           title: Text(name),
-          trailing: DefaultTextStyle(
+          trailing: RollingFigure(
+            label: value,
             style: _style,
-            textAlign: TextAlign.end,
-            child: Text(value),
+            cadence: RollingFigureCadence.live,
+            enabled: _androidMemoryRolling,
           ),
         );
 

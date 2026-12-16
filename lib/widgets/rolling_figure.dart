@@ -6,29 +6,35 @@ import 'package:flutter/widgets.dart';
 
 import 'rolling_figure_motion.dart';
 
-export 'rolling_figure_motion.dart' show RollingSlotSnapshot;
+export 'rolling_figure_motion.dart'
+    show RollingFigureCadence, RollingSlotSnapshot;
 
 class RollingFigure extends StatefulWidget {
   const RollingFigure({
     super.key,
-    required this.value,
+    this.value = 0,
     required this.label,
     required this.style,
     this.unitStyle,
+    this.cadence = RollingFigureCadence.relaxed,
+    this.enabled = true,
   });
 
   final int value;
   final String label;
   final TextStyle style;
   final TextStyle? unitStyle;
+  final RollingFigureCadence cadence;
+  final bool enabled;
 
   @visibleForTesting
   static List<RollingSlotSnapshot> debugSample({
     required String from,
     required String to,
     required double elapsedMs,
+    RollingFigureCadence cadence = RollingFigureCadence.relaxed,
   }) {
-    final plan = RollingFigurePlan.build(from, to);
+    final plan = RollingFigurePlan.build(from, to, cadence: cadence);
     return [
       for (var i = 0; i < plan.slots.length; i++) plan.evaluate(i, elapsedMs),
     ];
@@ -44,7 +50,7 @@ class _RollingFigureState extends State<RollingFigure>
     with SingleTickerProviderStateMixin {
   late final _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 580),
+    duration: widget.cadence.duration,
     value: 1,
   );
   String _previous = '';
@@ -63,17 +69,38 @@ class _RollingFigureState extends State<RollingFigure>
     }
   }
 
+  static bool _isPlaceholder(String text) => text.isEmpty || text == '—';
+
   @override
   void didUpdateWidget(RollingFigure oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.cadence != oldWidget.cadence) {
+      _motion.duration = widget.cadence.duration;
+    }
+    if (!widget.enabled) {
+      _previous = widget.label;
+      _plan = RollingFigurePlan.empty;
+      _motion.value = 1;
+      return;
+    }
     if (widget.label == oldWidget.label) return;
+    if (_isPlaceholder(oldWidget.label) || _isPlaceholder(widget.label)) {
+      _previous = widget.label;
+      _plan = RollingFigurePlan.empty;
+      _motion.value = 1;
+      return;
+    }
     if (_motion.value >= 0.25) _previous = oldWidget.label;
     if (_previous == widget.label) {
       _plan = RollingFigurePlan.empty;
       _motion.value = 1;
       return;
     }
-    _plan = RollingFigurePlan.build(_previous, widget.label);
+    _plan = RollingFigurePlan.build(
+      _previous,
+      widget.label,
+      cadence: widget.cadence,
+    );
     _transitionId++;
     _motion.forward(from: 0);
   }
@@ -88,16 +115,25 @@ class _RollingFigureState extends State<RollingFigure>
 
   @override
   Widget build(BuildContext context) {
-    final (number, unit) = splitRollingLabel(widget.label);
-    final staticText = Text.rich(
-      TextSpan(
-        text: number,
-        style: widget.style,
-        children: [TextSpan(text: unit, style: widget.unitStyle)],
-      ),
-      maxLines: 1,
-    );
-    if (MediaQuery.disableAnimationsOf(context) ||
+    final unitStyle = widget.unitStyle;
+    final Widget staticText;
+    if (unitStyle == null) {
+      staticText = Text(widget.label, style: widget.style, maxLines: 1);
+    } else {
+      final (number, unit) = splitRollingLabel(widget.label);
+      staticText = Text.rich(
+        TextSpan(
+          text: number,
+          style: widget.style,
+          children: [
+            if (unit.isNotEmpty) TextSpan(text: unit, style: unitStyle),
+          ],
+        ),
+        maxLines: 1,
+      );
+    }
+    if (!widget.enabled ||
+        MediaQuery.disableAnimationsOf(context) ||
         _motion.isCompleted ||
         _previous == widget.label ||
         _plan.slots.isEmpty) {
@@ -247,9 +283,11 @@ class _RenderRollingCanvas extends RenderBox {
     _sprites.clear();
   }
 
+  double get _elapsedMs => _animation.value * _config.plan.cadence.totalMs;
+
   void _onTick() {
     if (!_dirty && (_startWidth - _endWidth).abs() > 0.05) {
-      final width = _widthAt(_animation.value * rollingFigureTotalMs);
+      final width = _widthAt(_elapsedMs);
       if ((width - _laidOutWidth).abs() > 0.05) markNeedsLayout();
     }
     markNeedsPaint();
@@ -438,7 +476,7 @@ class _RenderRollingCanvas extends RenderBox {
         width += afterW;
       } else {
         final startMs = (i - plan.firstChanged) * plan.staggerStepMs;
-        final t = ((elapsedMs - startMs) / rollingFigureWidthMs).clamp(
+        final t = ((elapsedMs - startMs) / plan.cadence.widthMs).clamp(
           0.0,
           1.0,
         );
@@ -455,7 +493,7 @@ class _RenderRollingCanvas extends RenderBox {
   @override
   double computeMinIntrinsicWidth(double height) {
     _ensurePrepared();
-    return _widthAt(_animation.value * rollingFigureTotalMs);
+    return _widthAt(_elapsedMs);
   }
 
   @override
@@ -475,15 +513,13 @@ class _RenderRollingCanvas extends RenderBox {
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     _ensurePrepared();
-    return constraints.constrain(
-      Size(_widthAt(_animation.value * rollingFigureTotalMs), _height),
-    );
+    return constraints.constrain(Size(_widthAt(_elapsedMs), _height));
   }
 
   @override
   void performLayout() {
     _ensurePrepared();
-    _laidOutWidth = _widthAt(_animation.value * rollingFigureTotalMs);
+    _laidOutWidth = _widthAt(_elapsedMs);
     size = constraints.constrain(Size(_laidOutWidth, _height));
   }
 
@@ -553,7 +589,7 @@ class _RenderRollingCanvas extends RenderBox {
     _ensurePrepared();
     final plan = _config.plan;
     final canvas = context.canvas;
-    final elapsedMs = _animation.value * rollingFigureTotalMs;
+    final elapsedMs = _elapsedMs;
     var x = 0.0;
 
     for (var i = 0; i < plan.slots.length; i++) {

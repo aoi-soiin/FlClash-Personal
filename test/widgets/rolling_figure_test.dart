@@ -181,4 +181,31 @@ void main() {
     );
     expect(find.text('4 KB'), findsOneWidget);
   });
+
+  test('live cadence settles within 300 ms and anchors shared colons', () {
+    final mid = RollingFigure.debugSample(
+      from: '00:07:59',
+      to: '00:08:00',
+      elapsedMs: 70,
+      cadence: RollingFigureCadence.live,
+    );
+    expect(mid.where((slot) => slot.changed).map((slot) => slot.after), [
+      '8',
+      '0',
+      '0',
+    ]);
+    expect(mid.firstWhere((slot) => slot.after == ':').changed, isFalse);
+
+    final settled = RollingFigure.debugSample(
+      from: '00:07:59',
+      to: '00:08:00',
+      elapsedMs: RollingFigureCadence.live.totalMs,
+      cadence: RollingFigureCadence.live,
+    );
+    for (final slot in settled) {
+      expect(slot.inDy.abs(), lessThan(0.01));
+      expect((slot.inScale - 1.0).abs(), lessThan(0.01));
+      expect(slot.outOpacity, 0);
+    }
+  });
 }

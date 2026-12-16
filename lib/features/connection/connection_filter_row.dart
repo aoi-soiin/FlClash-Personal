@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/physics.dart'
@@ -753,11 +754,7 @@ class _RenderFilterBubbleSurface extends RenderProxyBox {
       _pane.paint(
         context,
         shifted,
-        shape: LiquidGlassCorners(
-          AppRadius.xl,
-          shadows: _shadows,
-          rim: _rim,
-        ),
+        shape: LiquidGlassCorners(AppRadius.xl, shadows: _shadows, rim: _rim),
         style: glass,
         hold: shifted,
       );
@@ -1100,13 +1097,13 @@ class _PickerButton extends StatelessWidget {
                   ),
                 ),
                 if (detail != null)
-                  Text(
-                    detail,
-                    maxLines: 1,
+                  RollingFigure(
+                    label: detail,
                     style: AppTextStyle.subheadline
                         .of(context)
                         .toTabular
                         .copyWith(color: secondary),
+                    cadence: RollingFigureCadence.live,
                   ),
                 GlyphIcon(AppGlyphs.picker, size: 16, color: secondary),
               ],

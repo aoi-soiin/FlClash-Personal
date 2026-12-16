@@ -15,6 +15,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
@@ -309,6 +310,9 @@ Widget _memoryBar(List<_MemoryPart> parts) => SizedBox(
   ),
 );
 
+bool get _androidMemoryRolling =>
+    system.isAndroid || const bool.fromEnvironment('ANDROID_DASHBOARD_PREVIEW');
+
 class _MemorySummary extends ConsumerWidget {
   const _MemorySummary({required this.trend, required this.density});
 
@@ -329,21 +333,12 @@ class _MemorySummary extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: mobile ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: total?.value ?? _pendingValue,
-                style: DashboardText.figure(context, figure),
-              ),
-              if (total != null)
-                TextSpan(
-                  text: ' ${total.unit}',
-                  style: DashboardText.unit(context, AppTextStyle.footnote),
-                ),
-            ],
-          ),
-          maxLines: 1,
+        RollingFigure(
+          label: total == null ? _pendingValue : '${total.value} ${total.unit}',
+          style: DashboardText.figure(context, figure),
+          unitStyle: DashboardText.unit(context, AppTextStyle.footnote),
+          cadence: RollingFigureCadence.live,
+          enabled: _androidMemoryRolling,
         ),
         if (parts case final parts?) ...[
           if (mobile) ...[
@@ -439,9 +434,16 @@ class _MemoryLegend extends StatelessWidget {
               ),
               SizedBox(
                 width: valueWidth,
-                child: Text(
-                  part == null ? '' : _size(part.bytes) ?? _pendingValue,
-                  style: value,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: RollingFigure(
+                    label: part == null
+                        ? ''
+                        : _size(part.bytes) ?? _pendingValue,
+                    style: value,
+                    cadence: RollingFigureCadence.live,
+                    enabled: _androidMemoryRolling,
+                  ),
                 ),
               ),
             ],

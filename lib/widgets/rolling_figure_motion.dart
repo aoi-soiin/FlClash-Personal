@@ -8,21 +8,73 @@ const rollingFigureTotalMs = 580.0;
 const rollingFigureWidthMs = 300.0;
 const rollingFigureWidthCurve = Cubic(0.22, 1.0, 0.36, 1.0);
 
-const _staggerMs = 36.0;
-const _maxStaggerSpanMs = 210.0;
-const _exitMs = 190.0;
-const _enterDelayMs = 44.0;
-const _enterFadeMs = 145.0;
-const _enterBlurMs = 175.0;
+enum RollingFigureCadence {
+  relaxed(
+    totalMs: rollingFigureTotalMs,
+    widthMs: rollingFigureWidthMs,
+    staggerMs: 36.0,
+    maxStaggerSpanMs: 210.0,
+    exitMs: 190.0,
+    enterDelayMs: 44.0,
+    enterFadeMs: 145.0,
+    enterBlurMs: 175.0,
+  ),
+  live(
+    totalMs: 300.0,
+    widthMs: 180.0,
+    staggerMs: 20.0,
+    maxStaggerSpanMs: 80.0,
+    exitMs: 110.0,
+    enterDelayMs: 24.0,
+    enterFadeMs: 85.0,
+    enterBlurMs: 105.0,
+  );
+
+  const RollingFigureCadence({
+    required this.totalMs,
+    required this.widthMs,
+    required this.staggerMs,
+    required this.maxStaggerSpanMs,
+    required this.exitMs,
+    required this.enterDelayMs,
+    required this.enterFadeMs,
+    required this.enterBlurMs,
+  });
+
+  final double totalMs;
+  final double widthMs;
+  final double staggerMs;
+  final double maxStaggerSpanMs;
+  final double exitMs;
+  final double enterDelayMs;
+  final double enterFadeMs;
+  final double enterBlurMs;
+
+  Duration get duration => Duration(milliseconds: totalMs.round());
+}
+
 const _travel = 0.48;
 const _exitScale = 0.74;
 const _enterStartScale = 0.74;
 
-final _enterSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 310),
-  bounce: 0.26,
+final _relaxedEnterSim = SpringSimulation(
+  SpringDescription.withDurationAndBounce(
+    duration: const Duration(milliseconds: 310),
+    bounce: 0.26,
+  ),
+  0.0,
+  1.0,
+  0.0,
 );
-final _enterSim = SpringSimulation(_enterSpring, 0.0, 1.0, 0.0);
+final _liveEnterSim = SpringSimulation(
+  SpringDescription.withDurationAndBounce(
+    duration: const Duration(milliseconds: 175),
+    bounce: 0.20,
+  ),
+  0.0,
+  1.0,
+  0.0,
+);
 final _unitStart = RegExp(r'[^0-9.,]');
 
 typedef RollingSlotSnapshot = ({
@@ -42,7 +94,7 @@ typedef RollingSlotSnapshot = ({
 
 (String, String) splitRollingLabel(String label) {
   final split = label.indexOf(_unitStart);
-  return split < 0
+  return split <= 0
       ? (label, '')
       : (label.substring(0, split), label.substring(split));
 }
@@ -79,6 +131,7 @@ class RollingFigurePlan {
     required this.slots,
     required this.firstChanged,
     required this.staggerStepMs,
+    this.cadence = RollingFigureCadence.relaxed,
   });
 
   static const empty = RollingFigurePlan(
@@ -90,6 +143,7 @@ class RollingFigurePlan {
   final List<RollingSlot> slots;
   final int firstChanged;
   final double staggerStepMs;
+  final RollingFigureCadence cadence;
 
   static void _appendLeftAligned(
     List<RollingSlot> out,
@@ -109,7 +163,11 @@ class RollingFigurePlan {
     }
   }
 
-  static RollingFigurePlan build(String previous, String current) {
+  static RollingFigurePlan build(
+    String previous,
+    String current, {
+    RollingFigureCadence cadence = RollingFigureCadence.relaxed,
+  }) {
     final (oldNumber, oldUnit) = splitRollingLabel(previous);
     final (newNumber, newUnit) = splitRollingLabel(current);
     final slots = <RollingSlot>[];
@@ -156,16 +214,22 @@ class RollingFigurePlan {
       }
     }
     if (first < 0) {
-      return RollingFigurePlan(slots: slots, firstChanged: 0, staggerStepMs: 0);
+      return RollingFigurePlan(
+        slots: slots,
+        firstChanged: 0,
+        staggerStepMs: 0,
+        cadence: cadence,
+      );
     }
     final span = last - first;
     final staggerStepMs = span == 0
         ? 0.0
-        : math.min(span * _staggerMs, _maxStaggerSpanMs) / span;
+        : math.min(span * cadence.staggerMs, cadence.maxStaggerSpanMs) / span;
     return RollingFigurePlan(
       slots: slots,
       firstChanged: first,
       staggerStepMs: staggerStepMs,
+      cadence: cadence,
     );
   }
 
@@ -189,9 +253,9 @@ class RollingFigurePlan {
     }
     final startMs = (index - firstChanged) * staggerStepMs;
     final widthProgress = rollingFigureWidthCurve.transform(
-      ((elapsedMs - startMs) / rollingFigureWidthMs).clamp(0.0, 1.0),
+      ((elapsedMs - startMs) / cadence.widthMs).clamp(0.0, 1.0),
     );
-    final outT = ((elapsedMs - startMs) / _exitMs).clamp(0.0, 1.0);
+    final outT = ((elapsedMs - startMs) / cadence.exitMs).clamp(0.0, 1.0);
     final outEase = Curves.easeInOutCubic.transform(outT);
     final outFadeT = ((outT - 0.22) / 0.78).clamp(0.0, 1.0);
     final outOpacity = slot.before.isEmpty
@@ -201,7 +265,7 @@ class RollingFigurePlan {
     final outScale = ui.lerpDouble(1.0, _exitScale, outEase)!;
     final outBlur = Curves.easeOut.transform(outT);
 
-    final enterMs = elapsedMs - startMs - _enterDelayMs;
+    final enterMs = elapsedMs - startMs - cadence.enterDelayMs;
     if (slot.after.isEmpty || enterMs <= 0) {
       return (
         before: slot.before,
@@ -218,7 +282,10 @@ class RollingFigurePlan {
         inBlur: 1.0,
       );
     }
-    final springX = _enterSim.x(enterMs / 1000.0);
+    final enterSim = cadence == RollingFigureCadence.live
+        ? _liveEnterSim
+        : _relaxedEnterSim;
+    final springX = enterSim.x(enterMs / 1000.0);
     final overshoot = math.max(0.0, springX - 1.0);
     return (
       before: slot.before,
@@ -234,11 +301,13 @@ class RollingFigurePlan {
           ? ui.lerpDouble(_enterStartScale, 1.0, springX)!
           : 1.0 + overshoot * 0.85,
       inOpacity: Curves.easeOut.transform(
-        (enterMs / _enterFadeMs).clamp(0.0, 1.0),
+        (enterMs / cadence.enterFadeMs).clamp(0.0, 1.0),
       ),
       inBlur:
           1.0 -
-          Curves.easeOut.transform((enterMs / _enterBlurMs).clamp(0.0, 1.0)),
+          Curves.easeOut.transform(
+            (enterMs / cadence.enterBlurMs).clamp(0.0, 1.0),
+          ),
     );
   }
 }

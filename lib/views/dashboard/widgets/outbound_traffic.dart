@@ -5,6 +5,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/ui/traffic_wave.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'card.dart';
@@ -145,36 +146,23 @@ class _Rate extends StatelessWidget {
               spacing: 7,
               children: [
                 GlyphIcon(glyph, color: color, size: 18),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: show.value,
-                        style: DashboardText.figure(
-                          context,
-                          AppTextStyle.title2,
-                        ),
-                      ),
-                      TextSpan(
-                        text: ' ${show.unit}/s',
-                        style: DashboardText.unit(
-                          context,
-                          AppTextStyle.footnote,
-                        ),
-                      ),
-                    ],
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
+                RollingFigure(
+                  label: '${show.value} ${show.unit}/s',
+                  style: DashboardText.figure(context, AppTextStyle.title2),
+                  unitStyle: DashboardText.unit(context, AppTextStyle.footnote),
+                  cadence: RollingFigureCadence.live,
                 ),
               ],
             ),
           ),
           const SizedBox(height: 7),
-          Text(
-            '${context.appLocalizations.total} ${total.traffic.show}',
-            textAlign: TextAlign.center,
-            style: DashboardText.label(context),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: RollingFigure(
+              label: '${context.appLocalizations.total} ${total.traffic.show}',
+              style: DashboardText.label(context),
+              cadence: RollingFigureCadence.live,
+            ),
           ),
         ],
       ),
