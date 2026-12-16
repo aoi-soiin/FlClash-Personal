@@ -97,15 +97,14 @@ class _AndroidUsageCard extends ConsumerStatefulWidget {
 }
 
 class _AndroidUsageCardState extends ConsumerState<_AndroidUsageCard> {
+  var _period = UsagePeriod.day;
   UsageSum? _last;
 
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
     final recording = widget.recording;
-    final period = ref.watch(
-      appSettingProvider.select((state) => state.usagePeriod),
-    );
+    final period = _period;
     final density = DashboardDensityScope.of(context);
     final padding = dashboardCardPadding(density);
     final radius = dashboardCardRadius(density);
@@ -177,13 +176,8 @@ class _AndroidUsageCardState extends ConsumerState<_AndroidUsageCard> {
                                   child: UsagePeriodPicker(
                                     compact: true,
                                     value: period,
-                                    onChanged: (value) => ref
-                                        .read(appSettingProvider.notifier)
-                                        .update(
-                                          (state) => state.copyWith(
-                                            usagePeriod: value,
-                                          ),
-                                        ),
+                                    onChanged: (value) =>
+                                        setState(() => _period = value),
                                   ),
                                 ),
                             ],

@@ -198,9 +198,16 @@ void main() {
         () => _shows(
           find.descendant(
             of: find.byType(UsageView),
-            matching: find.text('This week'),
+            matching: find.text('Today'),
           ),
         ),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(UsageView),
+          matching: find.text('This week'),
+        ),
+        findsNothing,
       );
     } else {
       expect(find.textContaining('Proxy'), findsNothing);
