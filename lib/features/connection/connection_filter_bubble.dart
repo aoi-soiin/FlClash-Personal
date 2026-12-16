@@ -83,50 +83,16 @@ class _FilterChipBubbleState<T extends Object, S extends Enum>
   }
 
   Widget _buildOperatorBar(BuildContext context, Color chipFill) {
-    final colorScheme = context.colorScheme;
-    final activeBg = _operator.excludes
-        ? colorScheme.errorContainer
-        : SurfaceLevel.card.colorOf(colorScheme);
-    final activeFg = _operator.excludes
-        ? colorScheme.onErrorContainer
-        : colorScheme.primary;
-    return DecoratedBox(
-      decoration: ShapeDecoration(color: chipFill, shape: AppShape.full),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: SizedBox(
-          height: 28,
-          child: Row(
-            children: [
-              for (final op in _BubbleOperator.values)
-                Expanded(
-                  child: PressSurface(
-                    fill: op == _operator ? activeBg : const Color(0x00000000),
-                    shape: AppShape.full,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    onPressed: () => setState(() => _operator = op),
-                    child: Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          op.labelOf(context),
-                          maxLines: 1,
-                          style: AppTextStyle.caption1
-                              .of(context, emphasized: op == _operator)
-                              .copyWith(
-                                color: op == _operator
-                                    ? activeFg
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    return GlassSegmentedSlider<_BubbleOperator>(
+      height: 34,
+      trackColor: chipFill,
+      labelStyle: AppTextStyle.footnote.of(context, emphasized: true),
+      value: _operator,
+      options: [
+        for (final op in _BubbleOperator.values)
+          GlassSegmentedOption(value: op, label: op.labelOf(context)),
+      ],
+      onChanged: (op) => setState(() => _operator = op),
     );
   }
 

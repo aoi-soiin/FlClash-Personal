@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/connection/connection_filter_bubble.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -159,6 +160,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(currentAppLocalizations.addCondition), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(FilterBubbleShell),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is GlassSegmentedSlider,
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.text(currentAppLocalizations.conditionContains),
         findsOneWidget,
