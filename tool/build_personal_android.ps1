@@ -40,7 +40,7 @@ try {
             [System.IO.File]::WriteAllText($registrant, $cleaned, $utf8NoBom)
         }
     }
-    flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=$BuildNumber --dart-define=APP_ENV=stable --dart-define=DISABLE_APP_UPDATES=$disableUpdates --dart-define=UPDATE_REPOSITORY=boie57/FlClash-Personal --dart-define=RELEASE_TAG=$ReleaseTag --android-project-arg=$projectArg --android-project-arg=kotlin.incremental=false --no-pub
+    flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=$BuildNumber --dart-define=APP_ENV=stable --dart-define=DISABLE_APP_UPDATES=$disableUpdates --dart-define=UPDATE_REPOSITORY=aoi-soiin/FlClash-Personal --dart-define=RELEASE_TAG=$ReleaseTag --android-project-arg=$projectArg --android-project-arg=kotlin.incremental=false --no-pub
     if ($LASTEXITCODE -ne 0) { throw 'Android APK build failed.' }
 } finally {
     Pop-Location

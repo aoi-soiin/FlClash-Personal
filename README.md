@@ -1,16 +1,16 @@
 # FlClash Personal
 
-基于 [FlClash](https://github.com/concord-net/FlClash)（Concord 内核）的 Android 客户端，围绕仪表盘信息展示、流量统计可视化与移动端交互体验进行扩展。项目延续 FlClash 的设计语言与架构，在此基础上加入方形国旗、液态玻璃出站滑块、双波形流量背景、逻辑路由地图/地球、扇形刻度流量统计、滚动数字动效、可折叠胶囊导航、请求页快速筛选与工具页全局搜索。
+基于 [FlClash](https://github.com/concord-net/FlClash)（Concord 内核）的 Android 客户端，围绕仪表盘信息展示、流量统计可视化与移动端交互体验进行扩展。项目延续 FlClash 的设计语言与架构，在此基础上加入方形国旗 3D 磁悬浮翻牌与探测动效、液态玻璃出站滑块、双波形流量背景、逻辑路由地图/地球、弹簧动效扇形刻度流量统计、代理/配置页移动端交互增强、主题页吸顶实时预览、可折叠胶囊导航与底栏防误触、请求页快速筛选以及工具页全局搜索。
 
-当前版本基于 **FlClash v0.9.6**，面向 **Android ARM64** 设备发布。本项目为独立维护的非官方衍生版本。
+当前版本基于 **FlClash v0.9.7**，面向 **Android ARM64** 设备发布。本项目为独立维护的非官方衍生版本。
 
-[下载最新版本](https://github.com/boie57/FlClash-Personal/releases/latest) · [版本记录](https://github.com/boie57/FlClash-Personal/releases) · [上游项目](https://github.com/concord-net/FlClash)
+[下载最新版本](https://github.com/aoi-soiin/FlClash-Personal/releases/latest) · [版本记录](https://github.com/aoi-soiin/FlClash-Personal/releases) · [上游项目](https://github.com/concord-net/FlClash)
 
 ## 新增特性
 
 ### 仪表盘与方形国旗
 
-默认采用 4 卡片布局（运行状态、出站与流量、逻辑路由、流量统计）。状态卡沿用经典信息结构，通过本地内置方形国旗展示出口 IP 所属国家或地区，显示时无需联网获取；无法匹配时回退为国家或地区代码。
+默认采用 4 卡片布局（运行状态、出站与流量、逻辑路由、流量统计）。状态卡内置本地方形国旗（无需联网获取），切换节点或重测时进入 3D 磁悬浮寻星并平滑 180° 翻牌，失败态展示 F 信号律动恢复卡；出口信息探测期间按场景自动切换旧值柔光与四段点阵光点，并伴随柔边光浪扫现入场。
 
 ### 液态玻璃出站卡片与双波形流量
 
@@ -24,11 +24,17 @@
 
 ### 扇形刻度流量统计与二级详情
 
-仪表盘流量统计卡片以扇形刻度直观展示用量分布，支持独立切换日、周、月周期而不与详情页联动冲突。点击进入二级流量详情，可按应用、规则与域名分组查看用量，并直观展示域名维度的代理与直连流量占比。关键读数配备错峰模糊滚动数字动画。
+仪表盘流量统计卡片以扇形刻度直观展示用量分布，支持独立切换日、周、月周期而不与详情页联动冲突。点击进入二级流量详情，可按应用、规则与域名分组查看用量并展示域名维度的代理与直连占比；柱状图、圆环与主页扇形圆弧全面采用物理弹簧动效，关键读数与峰值配备错峰模糊滚动数字动画。
 
-### 导航栏样式与液态交互
+### 代理、配置与主题页交互增强
 
-在「主题 → 导航栏样式」中可选择悬浮、固定或胶囊。胶囊导航栏采用无色半透明外观，随滚动以弹簧形变收成左侧或右侧圆钮，点按即可展开；悬浮与固定样式统一液态滑动切换反馈。
+- **代理页**：支持下拉测速（与顶栏测速防重协同），当前选中节点滚出视野时在右下角按需浮现液态玻璃定位圆钮。
+- **配置页**：支持下拉刷新与顶栏快捷操作，列表上方提供轻量排序入口；长按配置卡片可唤出液态玻璃快捷操作胶囊与二级菜单。
+- **主题页**：顶部吸顶固定手机实时预览与完整设置摘要，下方设置项独立滚动，预览直观对齐 Android 主页卡片与导航栏布局。
+
+### 导航栏样式与底栏防误触
+
+在「主题 → 导航栏样式」中可选择悬浮、固定或胶囊。胶囊导航栏采用无色半透明外观，随滚动以弹簧形变收成左侧或右侧圆钮，点按即可展开；悬浮与固定样式统一液态滑动切换反馈，并在悬浮/胶囊底栏正下方留白区增加触控拦截，防止透过空隙误触底部卡片。
 
 ### Android 请求页与工具页搜索
 
@@ -41,7 +47,7 @@
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/boie57/FlClash-Personal/releases/latest)，下载名称以 `android-arm64.apk` 结尾的安装包。
+前往 [Releases](https://github.com/aoi-soiin/FlClash-Personal/releases/latest)，下载名称以 `android-arm64.apk` 结尾的安装包。
 
 - **首次安装**：适用于 Android ARM64 设备，可与官方版同时安装。
 - **已有个人版**：建议先导出配置备份，再直接覆盖安装，无需卸载。应用名称为 FlClash，包名为 `com.follow.clash.flagtest`。
@@ -58,7 +64,7 @@
 准备 Flutter 3.50、Dart 3.14、Go 1.27、Rust、JDK 17、Android SDK 37 和 NDK 28.2，并初始化仓库指定的子模块（`concord` 与 `plugins/prism_ui`）。在项目根目录运行：
 
 ```powershell
-.\tool\build_personal_android.ps1 -BuildNumber 2026121601 -ReleaseTag v0.9.6-personal.1
+.\tool\build_personal_android.ps1 -BuildNumber 2026122204 -ReleaseTag v0.9.7-personal.1
 ```
 
 构建参数见 [个人版构建脚本](tool/build_personal_android.ps1)。

@@ -126,7 +126,7 @@ void main() {
       });
       client.dio.httpClientAdapter = adapter;
       client.releaseDio.httpClientAdapter = adapter;
-      expect(updateRepository, 'boie57/FlClash-Personal');
+      expect(updateRepository, 'aoi-soiin/FlClash-Personal');
       expect((await client.latestRelease())['tag_name'], tag);
       final path = await client.downloadVerifiedRelease(
         tag: tag,
