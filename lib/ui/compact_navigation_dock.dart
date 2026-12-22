@@ -295,6 +295,20 @@ class _CompactNavigationDockState extends State<CompactNavigationDock>
                     Positioned(
                       left: widget.onRight ? null : margin,
                       right: widget.onRight ? margin : null,
+                      bottom: 0,
+                      width: width,
+                      height: bottomOffset,
+                      child: const ExcludeSemantics(
+                        child: Listener(
+                          behavior: HitTestBehavior.opaque,
+                          child: SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  if (morphing)
+                    Positioned(
+                      left: widget.onRight ? null : margin,
+                      right: widget.onRight ? margin : null,
                       bottom: bottomOffset,
                       width: width,
                       height: paneHeight,

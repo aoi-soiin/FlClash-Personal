@@ -87,45 +87,64 @@ class GlassNavigationDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final height = NavigationDock.heightOf(context);
-    final dock = Padding(
-      padding: EdgeInsets.fromLTRB(
-        dockEdgeMargin,
-        _shadowRoom,
-        dockEdgeMargin,
-        _bottomMarginOf(context),
-      ),
-      child: _DockHitSlop(
-        child: SizedBox(
-          height: height,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                child: _DockHitSlop(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: destinations.length >= _fullWidthCount
-                          ? _widestPhone - dockEdgeMargin * 2
-                          : destinations.length * _maxItemExtent +
-                                dockBarPadding * 4,
-                    ),
-                    child: GlassNavigationBar(
-                      destinations: destinations,
-                      selectedIndex: selectedIndex,
-                      onSelected: onSelected,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    final bottomMargin = _bottomMarginOf(context);
+    final dock = Stack(
+      children: [
+        // Absorb pointer events in the bottom margin below the floating pill
+        // so list items peeking underneath cannot be accidentally tapped.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: bottomMargin,
+          child: const ExcludeSemantics(
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              child: SizedBox.expand(),
+            ),
           ),
         ),
-      ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            dockEdgeMargin,
+            _shadowRoom,
+            dockEdgeMargin,
+            bottomMargin,
+          ),
+          child: _DockHitSlop(
+            child: SizedBox(
+              height: height,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    child: _DockHitSlop(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: destinations.length >= _fullWidthCount
+                              ? _widestPhone - dockEdgeMargin * 2
+                              : destinations.length * _maxItemExtent +
+                                    dockBarPadding * 4,
+                        ),
+                        child: GlassNavigationBar(
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                          onSelected: onSelected,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
     return SizedBox(
       width: double.infinity,
-      height: _shadowRoom + height + _bottomMarginOf(context),
+      height: _shadowRoom + height + bottomMargin,
       child: RepaintBoundary(child: LayoutBuilder(builder: (_, _) => dock)),
     );
   }
@@ -144,15 +163,23 @@ class _RenderDockHitSlop extends RenderProxyBox {
     if (size.contains(position)) {
       return super.hitTest(result, position: position);
     }
-    if (!(Offset.zero & size).inflate(_hitSlop).contains(position)) {
+    if (size.isEmpty ||
+        !(Offset.zero & size).inflate(_hitSlop).contains(position)) {
       return false;
     }
-    return super.hitTest(
-      result,
-      position: Offset(
-        clampDouble(position.dx, 0, size.width - precisionErrorTolerance),
-        clampDouble(position.dy, 0, size.height - precisionErrorTolerance),
-      ),
+    if (!hitTestChildren(result, position: _onSpine(position))) {
+      return false;
+    }
+    result.add(BoxHitTestEntry(this, position));
+    return true;
+  }
+
+  // A pill's rounded ends clip hit tests; its straight core never does.
+  Offset _onSpine(Offset position) {
+    final radius = size.shortestSide / 2;
+    return Offset(
+      clampDouble(position.dx, radius, size.width - radius),
+      size.height / 2,
     );
   }
 }
