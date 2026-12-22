@@ -1,10 +1,13 @@
-import 'package:flutter/widgets.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/widgets/outbound_info_reveal.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 import 'package:vector_graphics/vector_graphics.dart';
+
+part 'local_country_flag_motion.dart';
 
 const _flagHeightFraction = 0.68;
 const _flagCorner = 3.0;
@@ -305,7 +308,7 @@ const localCountryFlags = <String, LocalFlagAsset>{
   'ZW': LocalFlagAsset.vector('assets/images/flags/zw.svg.vec', 1260, 630),
 };
 
-class LocalCountryFlag extends StatelessWidget {
+class LocalCountryFlag extends StatefulWidget {
   const LocalCountryFlag({
     super.key,
     required this.countryCode,
@@ -322,72 +325,186 @@ class LocalCountryFlag extends StatelessWidget {
   final bool refreshing;
 
   @override
-  Widget build(BuildContext context) {
-    final code = countryCode?.trim().toUpperCase();
-    final flag = localCountryFlags[code == 'UK' ? 'GB' : code];
-    if (flag == null) return fallback;
-    final scale = math.min(
-      size / flag.width,
-      size * _flagHeightFraction / flag.height,
-    );
-    final canvasWidth = flag.canvasWidth * scale;
-    final canvasHeight = flag.canvasHeight * scale;
-    Widget buildFrame(Widget child) => OutboundInfoReveal(
-      identity: flag.path,
-      child: SizedBox.square(
-        dimension: size,
-        child: Center(
-          child: Semantics(
-            label: countryCode,
-            image: true,
-            child: SizedBox(
-              width: flag.width * scale,
-              height: flag.height * scale,
-              child: ClipRSuperellipse(
-                borderRadius: AppRadius.all(_flagCorner),
-                child: _FlagSweep(
-                  refreshing: refreshing,
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: -flag.left * scale,
-                        top: -flag.top * scale,
-                        width: canvasWidth,
-                        height: canvasHeight,
-                        child: child,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    if (flag.path.endsWith('.svg.vec')) {
-      return _LocalVectorFlag(
-        key: ValueKey(flag.path),
-        path: flag.path,
-        width: canvasWidth,
-        height: canvasHeight,
-        fallback: fallback,
-        placeholder: placeholder ?? fallback,
-        frame: buildFrame,
-      );
+  State<LocalCountryFlag> createState() => _LocalCountryFlagState();
+}
+
+class _LocalCountryFlagState extends State<LocalCountryFlag> {
+  AssetBundle? _bundle;
+  ImageConfiguration? _imageConfig;
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
+  _LoadedFlag? _loaded;
+  String? _requestedPath;
+  var _generation = 0;
+  var _failed = false;
+  var _syncing = false;
+
+  String? get _normalizedCode {
+    final code = widget.countryCode?.trim().toUpperCase();
+    return code == 'UK' ? 'GB' : code;
+  }
+
+  LocalFlagAsset? get _targetAsset => localCountryFlags[_normalizedCode];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bundle = DefaultAssetBundle.of(context);
+    final config = createLocalImageConfiguration(context);
+    final changed = _bundle != bundle || _imageConfig != config;
+    _bundle = bundle;
+    _imageConfig = config;
+    if (changed) {
+      _syncTarget(force: true);
     }
-    return Image.asset(
-      flag.path,
-      key: ValueKey(flag.path),
-      width: canvasWidth,
-      height: canvasHeight,
-      excludeFromSemantics: true,
-      gaplessPlayback: false,
-      errorBuilder: (_, _, _) => fallback,
-      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-        if (frame == null) return placeholder ?? fallback;
-        return buildFrame(child);
+  }
+
+  @override
+  void didUpdateWidget(LocalCountryFlag oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.countryCode != widget.countryCode) {
+      _syncTarget();
+    }
+  }
+
+  @override
+  void dispose() {
+    _generation++;
+    _clearImageListener();
+    final current = _loaded;
+    _loaded = null;
+    if (current != null) {
+      current.dispose();
+    }
+    super.dispose();
+  }
+
+  void _clearImageListener() {
+    if (_imageStream != null && _imageListener != null) {
+      _imageStream!.removeListener(_imageListener!);
+    }
+    _imageStream = null;
+    _imageListener = null;
+  }
+
+  void _retireFlag(_LoadedFlag retired) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => retired.dispose());
+  }
+
+  void _syncTarget({bool force = false}) {
+    final asset = _targetAsset;
+    final code = widget.countryCode ?? '';
+    if (asset == null) {
+      _generation++;
+      _clearImageListener();
+      _requestedPath = null;
+      final previous = _loaded;
+      _loaded = null;
+      _failed = false;
+      if (previous != null) _retireFlag(previous);
+      return;
+    }
+    if (!force && _requestedPath == asset.path && !_failed) {
+      return;
+    }
+    _requestedPath = asset.path;
+    _failed = false;
+    final gen = ++_generation;
+    _clearImageListener();
+    final bundle = _bundle;
+    if (bundle == null) return;
+    _syncing = true;
+    try {
+      if (asset.path.endsWith('.svg.vec')) {
+        unawaited(_loadVector(bundle, code, asset, gen));
+      } else {
+        _loadRaster(bundle, code, asset, gen);
+      }
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _loadVector(
+    AssetBundle bundle,
+    String code,
+    LocalFlagAsset asset,
+    int gen,
+  ) async {
+    try {
+      final picture = await vg.loadPicture(
+        AssetBytesLoader(asset.path, assetBundle: bundle),
+        null,
+      );
+      if (!mounted || gen != _generation) {
+        picture.picture.dispose();
+        return;
+      }
+      setState(() {
+        _loaded = _LoadedFlag(code: code, asset: asset, picture: picture);
+      });
+    } catch (_) {
+      if (!mounted || gen != _generation) return;
+      setState(() => _failed = true);
+    }
+  }
+
+  void _loadRaster(
+    AssetBundle bundle,
+    String code,
+    LocalFlagAsset asset,
+    int gen,
+  ) {
+    final provider = AssetImage(asset.path, bundle: bundle);
+    final stream = provider.resolve(_imageConfig ?? ImageConfiguration.empty);
+    final listener = ImageStreamListener(
+      (imageInfo, synchronousCall) {
+        if (!mounted || gen != _generation) {
+          imageInfo.dispose();
+          return;
+        }
+        _clearImageListener();
+        final next = _LoadedFlag(code: code, asset: asset, image: imageInfo);
+        if (synchronousCall && _syncing) {
+          _loaded = next;
+        } else {
+          setState(() => _loaded = next);
+        }
       },
+      onError: (_, _) {
+        if (!mounted || gen != _generation) return;
+        _clearImageListener();
+        if (_syncing) {
+          _failed = true;
+        } else {
+          setState(() => _failed = true);
+        }
+      },
+    );
+    _imageStream = stream;
+    _imageListener = listener;
+    stream.addListener(listener);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_targetAsset == null) {
+      return widget.fallback;
+    }
+    final loaded = _loaded;
+    if (loaded == null) {
+      return _failed
+          ? widget.fallback
+          : (widget.placeholder ?? widget.fallback);
+    }
+    return OutboundInfoReveal(
+      identity: 'flag-mounted',
+      child: _FlagMagneticStage(
+        current: loaded,
+        size: widget.size,
+        refreshing: widget.refreshing,
+        onRetire: _retireFlag,
+      ),
     );
   }
 }
@@ -407,12 +524,11 @@ class LocalCountryFlagPlaceholder extends StatelessWidget {
           height: size * _flagHeightFraction,
           child: ClipRSuperellipse(
             borderRadius: AppRadius.all(_flagCorner),
-            child: _FlagSweep(
-              refreshing: true,
+            child: _PlaceholderPulse(
               child: ColoredBox(
                 color: Theme.of(
                   context,
-                ).colorScheme.onSurface.withValues(alpha: 0.08),
+                ).colorScheme.onSurface.withValues(alpha: 0.10),
               ),
             ),
           ),
@@ -420,192 +536,4 @@ class LocalCountryFlagPlaceholder extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _LocalVectorFlag extends StatefulWidget {
-  const _LocalVectorFlag({
-    super.key,
-    required this.path,
-    required this.width,
-    required this.height,
-    required this.fallback,
-    required this.placeholder,
-    required this.frame,
-  });
-
-  final String path;
-  final double width;
-  final double height;
-  final Widget fallback;
-  final Widget placeholder;
-  final Widget Function(Widget child) frame;
-
-  @override
-  State<_LocalVectorFlag> createState() => _LocalVectorFlagState();
-}
-
-class _LocalVectorFlagState extends State<_LocalVectorFlag> {
-  AssetBundle? _bundle;
-  PictureInfo? _picture;
-  var _generation = 0;
-  var _failed = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final bundle = DefaultAssetBundle.of(context);
-    if (_bundle == bundle) return;
-    _bundle = bundle;
-    final previous = _picture;
-    _picture = null;
-    _failed = false;
-    if (previous != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        previous.picture.dispose();
-      });
-    }
-    unawaited(_load(bundle, ++_generation));
-  }
-
-  Future<void> _load(AssetBundle bundle, int generation) async {
-    try {
-      final picture = await vg.loadPicture(
-        AssetBytesLoader(widget.path, assetBundle: bundle),
-        null,
-      );
-      if (!mounted || generation != _generation) {
-        picture.picture.dispose();
-        return;
-      }
-      setState(() => _picture = picture);
-    } catch (_) {
-      if (!mounted || generation != _generation) return;
-      setState(() => _failed = true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _generation++;
-    _picture?.picture.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final picture = _picture;
-    if (picture == null) {
-      return _failed ? widget.fallback : widget.placeholder;
-    }
-    return widget.frame(
-      SizedBox(
-        width: widget.width,
-        height: widget.height,
-        child: CustomPaint(painter: _FlagPicturePainter(picture)),
-      ),
-    );
-  }
-}
-
-class _FlagPicturePainter extends CustomPainter {
-  const _FlagPicturePainter(this.picture);
-
-  final PictureInfo picture;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(
-      size.width / picture.size.width,
-      size.height / picture.size.height,
-    );
-    canvas.drawPicture(picture.picture);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_FlagPicturePainter oldDelegate) =>
-      oldDelegate.picture != picture;
-}
-
-class _FlagSweep extends StatefulWidget {
-  const _FlagSweep({required this.refreshing, required this.child});
-
-  final bool refreshing;
-  final Widget child;
-
-  @override
-  State<_FlagSweep> createState() => _FlagSweepState();
-}
-
-class _FlagSweepState extends State<_FlagSweep>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _progress = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  );
-
-  bool get _animate =>
-      widget.refreshing && !MediaQuery.disableAnimationsOf(context);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _updateAnimation();
-  }
-
-  @override
-  void didUpdateWidget(_FlagSweep oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.refreshing != widget.refreshing) _updateAnimation();
-  }
-
-  void _updateAnimation() {
-    if (_animate) {
-      if (!_progress.isAnimating) _progress.repeat();
-    } else {
-      _progress.stop();
-      _progress.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _progress.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      foregroundPainter: _animate ? _FlagSweepPainter(_progress) : null,
-      child: widget.child,
-    ),
-  );
-}
-
-class _FlagSweepPainter extends CustomPainter {
-  _FlagSweepPainter(this.progress) : super(repaint: progress);
-
-  final Animation<double> progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bandWidth = size.width * 0.65;
-    final left = -bandWidth + (size.width + bandWidth) * progress.value;
-    final band = Rect.fromLTWH(left, 0, bandWidth, size.height);
-    final paint = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          Colors.white.withValues(alpha: 0),
-          Colors.white.withValues(alpha: 0.58),
-          Colors.white.withValues(alpha: 0),
-        ],
-      ).createShader(band);
-    canvas.drawRect(band, paint);
-  }
-
-  @override
-  bool shouldRepaint(_FlagSweepPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }

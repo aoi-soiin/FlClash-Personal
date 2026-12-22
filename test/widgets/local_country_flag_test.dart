@@ -330,39 +330,41 @@ void main() {
     });
   }
 
-  testWidgets('refresh sweeps without rotating, then stops and disposes', (
-    tester,
-  ) async {
-    final bundle = _FlagBundle();
-    await tester.pumpWidget(_app('US', bundle));
-    await _load(tester, 'US', bundle);
-    final sweep = find.descendant(
-      of: find.byType(LocalCountryFlag),
-      matching: find.byWidgetPredicate(
-        (widget) => widget is CustomPaint && widget.foregroundPainter != null,
-      ),
-    );
-    expect(sweep, findsNothing);
-    await tester.pumpWidget(_app('US', bundle, refreshing: true));
-    expect(sweep, findsOneWidget);
-    expect(
-      find.descendant(
+  testWidgets(
+    'refresh tilts with gloss while checking, then stops and disposes',
+    (tester) async {
+      final bundle = _FlagBundle();
+      await tester.pumpWidget(_app('US', bundle));
+      await _load(tester, 'US', bundle);
+      final gloss = find.descendant(
         of: find.byType(LocalCountryFlag),
-        matching: find.byType(Transform),
-      ),
-      findsNothing,
-    );
-    await tester.pump(const Duration(milliseconds: 2500));
-    expect(sweep, findsOneWidget);
-    expect(tester.hasRunningAnimations, isTrue);
-    await tester.pumpWidget(_app('US', bundle));
-    await tester.pumpAndSettle();
-    expect(sweep, findsNothing);
-    expect(tester.hasRunningAnimations, isFalse);
-    await tester.pumpWidget(_app('US', bundle, refreshing: true));
-    await tester.pumpWidget(const SizedBox.shrink());
-    expect(tester.takeException(), isNull);
-  });
+        matching: find.byWidgetPredicate(
+          (widget) => widget is CustomPaint && widget.foregroundPainter != null,
+        ),
+      );
+      expect(gloss, findsNothing);
+      await tester.pumpWidget(_app('US', bundle, refreshing: true));
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(gloss, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(LocalCountryFlag),
+          matching: find.byType(Transform),
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(gloss, findsOneWidget);
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pumpWidget(_app('US', bundle));
+      await tester.pumpAndSettle();
+      expect(gloss, findsNothing);
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(_app('US', bundle, refreshing: true));
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'reduced motion keeps refreshing flag static and stops its ticker',

@@ -322,7 +322,6 @@ class _CountryBadgeState extends State<_CountryBadge> {
               child: switch (flag) {
                 AwaitedFlag() => placeholder,
                 CountryFlag(:final code) => LocalCountryFlag(
-                  key: ValueKey(code),
                   countryCode: code,
                   size: size,
                   refreshing: widget.checking,
