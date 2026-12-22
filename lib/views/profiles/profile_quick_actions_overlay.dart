@@ -73,6 +73,11 @@ class _ProfileQuickActionOverlayState extends State<_ProfileQuickActionOverlay>
     vsync: this,
     value: 0,
   );
+  late final _CapsuleOpacityAnimation _capsuleOpacity =
+      _CapsuleOpacityAnimation(
+        parent: _capsule,
+        opacityOf: () => _capsule.value.clamp(0.0, 1.0),
+      );
   late final AnimationController _divider = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 200),
@@ -267,28 +272,36 @@ class _ProfileQuickActionOverlayState extends State<_ProfileQuickActionOverlay>
       minLeft,
       maxLeft,
     );
-    final dark = context.colorScheme.brightness == Brightness.dark;
-    final capsule = DecoratedBox(
-      decoration: ShapeDecoration(
-        color: dark ? const Color(0xFF2B2C33) : const Color(0xFF15161A),
-        shape: AppShape.full.copyWith(
-          side: const BorderSide(color: Color(0x26FFFFFF), width: 0.5),
+    final colorScheme = context.colorScheme;
+    final glass = LiquidGlassScope.of(context);
+    final inner = SizedBox(
+      height: _capsuleHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: _capsuleHorizontalPadding,
         ),
-        shadows: _capsuleShadows(dark),
-      ),
-      child: SizedBox(
-        height: _capsuleHeight,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: _capsuleHorizontalPadding,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: _buildCapsuleChildren(primary, destructive),
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: _buildCapsuleChildren(context, primary, destructive),
         ),
       ),
     );
+    final capsule = glass
+        ? LiquidGlass(
+            style: LiquidGlassStyle.editMenu(colorScheme),
+            borderRadius: AppRadius.all(_capsuleHeight / 2),
+            steadyFrost: true,
+            shadows: dockShadows(colorScheme),
+            child: inner,
+          )
+        : DecoratedBox(
+            decoration: ShapeDecoration(
+              color: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
+              shape: AppShape.full,
+              shadows: dockShadows(colorScheme),
+            ),
+            child: inner,
+          );
     return Positioned(
       left: left,
       top: top,
@@ -301,17 +314,14 @@ class _ProfileQuickActionOverlayState extends State<_ProfileQuickActionOverlay>
             final p = _capsule.value;
             final s = 0.7 + 0.3 * p;
             final shift = (placeAbove ? 8.0 : -8.0) * (1 - p);
-            return Opacity(
-              opacity: p.clamp(0.0, 1.0),
-              child: Transform.translate(
-                offset: Offset(0, shift),
-                child: Transform.scale(
-                  scale: s,
-                  alignment: placeAbove
-                      ? Alignment.bottomCenter
-                      : Alignment.topCenter,
-                  child: child,
-                ),
+            return Transform.translate(
+              offset: Offset(0, shift),
+              child: Transform.scale(
+                scale: s,
+                alignment: placeAbove
+                    ? Alignment.bottomCenter
+                    : Alignment.topCenter,
+                child: LiquidGlassFade(opacity: _capsuleOpacity, child: child),
               ),
             );
           },
@@ -321,9 +331,12 @@ class _ProfileQuickActionOverlayState extends State<_ProfileQuickActionOverlay>
   }
 
   List<Widget> _buildCapsuleChildren(
+    BuildContext context,
     List<PopupMenuItem> primary,
     List<PopupMenuItem> destructive,
   ) {
+    final colorScheme = context.colorScheme;
+    final dark = colorScheme.brightness == Brightness.dark;
     final children = <Widget>[];
     var order = 0;
     void addGroup(List<PopupMenuItem> group) {
@@ -349,10 +362,14 @@ class _ProfileQuickActionOverlayState extends State<_ProfileQuickActionOverlay>
           padding: const EdgeInsets.symmetric(horizontal: _dividerGap),
           child: FadeTransition(
             opacity: _divider,
-            child: const SizedBox(
+            child: SizedBox(
               width: _dividerWidth,
               height: 22,
-              child: ColoredBox(color: Color(0x2EFFFFFF)),
+              child: ColoredBox(
+                color: colorScheme.onSurface.withValues(
+                  alpha: dark ? 0.18 : 0.14,
+                ),
+              ),
             ),
           ),
         ),
@@ -494,11 +511,11 @@ class _CapsuleActionButtonState extends State<_CapsuleActionButton>
     ];
   }
 
-  Widget _buildTarget(VoidCallback? onTap) {
+  Widget _buildTarget(BuildContext context, VoidCallback? onTap) {
     final item = widget.item;
-    final foreground = item.danger
-        ? const Color(0xFFFF7A73)
-        : const Color(0xF0FFFFFF);
+    final colorScheme = context.colorScheme;
+    final dark = colorScheme.brightness == Brightness.dark;
+    final foreground = item.danger ? colorScheme.error : colorScheme.onSurface;
     return Semantics(
       button: true,
       label: item.label,
@@ -533,7 +550,9 @@ class _CapsuleActionButtonState extends State<_CapsuleActionButton>
                           dimension: 38,
                           child: DecoratedBox(
                             decoration: ShapeDecoration(
-                              color: Color.fromRGBO(255, 255, 255, 0.16 * h),
+                              color: colorScheme.onSurface.withValues(
+                                alpha: (dark ? 0.16 : 0.10) * h,
+                              ),
                               shape: AppShape.full,
                             ),
                           ),
@@ -555,13 +574,14 @@ class _CapsuleActionButtonState extends State<_CapsuleActionButton>
     final item = widget.item;
     final target = item.subItems.isNotEmpty
         ? PopupAnchor(
-            targetBuilder: (open) => _buildTarget(() {
+            targetBuilder: (open) => _buildTarget(context, () {
               unawaited(HapticFeedback.selectionClick());
               open();
             }),
             popupBuilder: (_) => PopupMenu(items: _wrapSubItems(item.subItems)),
           )
         : _buildTarget(
+            context,
             item.onPressed == null
                 ? null
                 : () => unawaited(widget.onSelect(item.onPressed)),
@@ -599,17 +619,14 @@ List<BoxShadow> _liftedCardShadows(ColorScheme colorScheme, double t) {
   ];
 }
 
-List<BoxShadow> _capsuleShadows(bool dark) {
-  return [
-    BoxShadow(
-      color: Color.fromRGBO(0, 0, 0, dark ? 0.42 : 0.24),
-      blurRadius: 22,
-      offset: const Offset(0, 10),
-    ),
-    BoxShadow(
-      color: Color.fromRGBO(0, 0, 0, dark ? 0.22 : 0.12),
-      blurRadius: 4,
-      offset: const Offset(0, 2),
-    ),
-  ];
+class _CapsuleOpacityAnimation extends Animation<double>
+    with AnimationWithParentMixin<double> {
+  _CapsuleOpacityAnimation({required this.parent, required this.opacityOf});
+
+  @override
+  final Animation<double> parent;
+  final double Function() opacityOf;
+
+  @override
+  double get value => opacityOf();
 }

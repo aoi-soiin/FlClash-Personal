@@ -7,6 +7,7 @@ import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/prism_ui.dart';
 
 import '../helpers/host_scaffold.dart';
 import '../helpers/test_app.dart';
@@ -25,6 +26,7 @@ void main() {
     Profile profile = remoteProfile,
     bool disableAnimations = false,
     bool isUpdating = false,
+    LiquidGlassQuality? liquidGlass,
   }) async {
     setTestView(tester, const Size(390, 844));
     if (disableAnimations) {
@@ -46,6 +48,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: TestApp(
+          liquidGlass: liquidGlass,
           child: HostScaffold(
             body: Center(
               child: SizedBox(
@@ -141,4 +144,19 @@ void main() {
     expect(find.byTooltip('Edit'), findsNothing);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
+
+  testWidgets(
+    'quick-action capsule renders LiquidGlass when glass is enabled',
+    (tester) async {
+      await mountCard(tester, liquidGlass: LiquidGlassQuality.ultra);
+
+      await tester.longPress(find.byType(ProfileItem));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LiquidGlass), findsOneWidget);
+      expect(find.byTooltip('Edit'), findsOneWidget);
+      expect(find.byTooltip('Delete'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
