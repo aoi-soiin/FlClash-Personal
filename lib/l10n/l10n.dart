@@ -7311,12 +7311,6 @@ abstract class AppLocalizations {
   /// **'Classic'**
   String get statusStyleClassic;
 
-  /// No description provided for @statusStyleBloom.
-  ///
-  /// In en, this message translates to:
-  /// **'Bloom'**
-  String get statusStyleBloom;
-
   /// No description provided for @dashboardReplaceCard.
   ///
   /// In en, this message translates to:

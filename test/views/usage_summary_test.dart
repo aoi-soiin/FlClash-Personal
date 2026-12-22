@@ -4,7 +4,10 @@ import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/ui/percent_ring.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/usage/usage.dart';
+import 'package:fl_clash/views/usage/usage_bars.dart';
 import 'package:fl_clash/views/usage/usage_summary.dart';
+import 'package:fl_clash/widgets/rolling_figure.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -52,47 +55,97 @@ void _expectHeader(WidgetTester tester, String first, String second) {
   );
 }
 
+class _PaintCount extends SingleChildRenderObjectWidget {
+  const _PaintCount({required this.count, super.child});
+
+  final List<int> count;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPaintCount(count);
+}
+
+class _RenderPaintCount extends RenderProxyBox {
+  _RenderPaintCount(this.count);
+
+  final List<int> count;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    count[0]++;
+    super.paint(context, offset);
+  }
+}
+
 void main() {
   setUpAll(initializeDateFormatting);
 
-  testWidgets('nonempty day, week and month bars paint both traffic segments', (
-    tester,
-  ) async {
-    for (final period in UsagePeriod.values) {
-      final range = UsageRange(period, 0, DateTime(2026, 12, 16));
-      await tester.pumpWidget(
-        TestApp(
-          child: Center(
-            child: SizedBox(
-              width: 288,
-              child: UsageBars(
-                key: ValueKey(period),
+  testWidgets(
+    'a switch moves the chart and rolls the peak label without repainting '
+    'the card',
+    (tester) async {
+      final paints = [0];
+      Future<void> show(UsagePeriod period) {
+        final range = UsageRange(period, 0, DateTime(2024, 3, 14));
+        final bars = [
+          for (var index = 0; index < range.barCount; index++)
+            if (period == UsagePeriod.day)
+              index == 0
+                  ? const UsageSum(proxyDown: 24 * 1024)
+                  : const UsageSum()
+            else
+              index < 3
+                  ? const UsageSum(proxyDown: 8 * 1024)
+                  : const UsageSum(),
+        ];
+        return tester.pumpWidget(
+          TestApp(
+            wrapInProviderScope: true,
+            child: _PaintCount(
+              count: paints,
+              child: UsageSummary(
                 range: range,
-                bars: [
-                  const UsageSum(proxyDown: 30, directUp: 70),
-                  for (var i = 1; i < range.barCount; i++) const UsageSum(),
-                ],
+                bars: bars,
                 selected: null,
-                height: 120,
+                onSelect: (_) {},
+                onOlder: () {},
+                onNewer: () {},
+                wide: false,
               ),
             ),
           ),
-        ),
-      );
+        );
+      }
+
+      await show(UsagePeriod.day);
       await tester.pumpAndSettle();
-      final fills = find.descendant(
-        of: find.byType(UsageBar).first,
-        matching: find.byType(ColoredBox),
-      );
-      expect(tester.getSize(fills.first).width, greaterThan(0));
-      expect(tester.getSize(fills.first).height, 120);
-      expect(tester.getSize(fills.last).height, closeTo(36, 0.01));
+      expect(find.text(dashboardTraffic(24 * 1024)), findsWidgets);
+
+      await show(UsagePeriod.week);
+      final atSwitch = paints[0];
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(dashboardTraffic(8 * 1024)), findsNothing);
       expect(
-        tester.getSize(fills.last).width,
-        tester.getSize(fills.first).width,
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == dashboardTraffic(8 * 1024),
+        ),
+        findsOneWidget,
       );
-    }
-  });
+
+      await tester.pumpAndSettle();
+      expect(find.text(dashboardTraffic(8 * 1024)), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(UsageSummary),
+          matching: find.byType(RollingFigure),
+        ),
+        findsWidgets,
+      );
+      expect(paints[0], atSwitch);
+    },
+  );
 
   testWidgets('digits roll and the ring retargets during a period change', (
     tester,

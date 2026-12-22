@@ -151,6 +151,50 @@ void main() {
         await _close(tester);
       });
     }
+
+    testWidgets('android quarter arc springs on period switch and settles', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final noon = DateTime(now.year, now.month, now.day, 12);
+      final earlierInMonth = noon.day > 1
+          ? noon.subtract(const Duration(days: 1))
+          : noon.add(const Duration(days: 1));
+      await tester.runAsync(
+        () => usageDatabase.ingest(1, [
+          _sample(noon, direct: true, up: 1024),
+          _sample(earlierInMonth, up: 1024 * 9),
+        ]),
+      );
+
+      PercentArcPainter arc() =>
+          tester
+                  .widget<CustomPaint>(
+                    find.byWidgetPredicate(
+                      (widget) =>
+                          widget is CustomPaint &&
+                          widget.painter is PercentArcPainter,
+                    ),
+                  )
+                  .painter!
+              as PercentArcPainter;
+
+      await _pumpCard(tester);
+      await _until(tester, () => _shows(find.text('0%')));
+      await tester.pumpAndSettle();
+      expect(arc().value, closeTo(0.0, 1e-3));
+
+      await tester.tap(find.text('This month'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(arc().value, greaterThan(0.0));
+
+      await tester.pumpAndSettle();
+      expect(arc().value, closeTo(0.83, 0.02));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await _close(tester);
+    });
   }
 
   testWidgets('the card shows today alone and follows new writes', (

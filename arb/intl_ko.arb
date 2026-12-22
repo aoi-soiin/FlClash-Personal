@@ -1200,7 +1200,6 @@
   "statusExitAddress": "출구 IP 확인",
   "statusExitAddressDesc": "끄면 카드에 실행 시간, 프로필, 아웃바운드 모드가 표시됩니다",
   "statusStyleClassic": "클래식",
-  "statusStyleBloom": "개화",
   "dashboardReplaceCard": "{name} 교체",
   "customImportSkipped": "{count, plural, other{편집기에서 지원하지 않는 설정 {count}개를 건너뛰었습니다}}",
   "autoInclude": "자동 포함",

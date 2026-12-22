@@ -1346,7 +1346,6 @@
   "statusExitAddress": "Exit IP check",
   "statusExitAddressDesc": "When off, the card shows the run time, profile and outbound mode",
   "statusStyleClassic": "Classic",
-  "statusStyleBloom": "Bloom",
   "dashboardReplaceCard": "Replace {name}",
   "customImportSkipped": "Skipped {count, plural, =1{1 setting} other{{count} settings}} the editor does not support",
   "autoInclude": "Auto-include",

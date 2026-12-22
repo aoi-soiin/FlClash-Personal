@@ -1200,7 +1200,6 @@
   "statusExitAddress": "出口 IP の確認",
   "statusExitAddressDesc": "オフにすると稼働時間、プロファイル、アウトバウンドモードを表示します",
   "statusStyleClassic": "クラシック",
-  "statusStyleBloom": "開花",
   "dashboardReplaceCard": "「{name}」を置き換え",
   "customImportSkipped": "{count, plural, other{編集画面で対応していない設定を {count} 件スキップしました}}",
   "autoInclude": "自動で含める",

@@ -72,12 +72,24 @@ class _RollingFigureState extends State<RollingFigure>
   static bool _isPlaceholder(String text) => text.isEmpty || text == '—';
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) && _motion.isAnimating) {
+      _previous = widget.label;
+      _plan = RollingFigurePlan.empty;
+      _motion.value = 1;
+    }
+  }
+
+  @override
   void didUpdateWidget(RollingFigure oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.cadence != oldWidget.cadence) {
       _motion.duration = widget.cadence.duration;
     }
-    if (!widget.enabled || ModalRoute.of(context)?.isCurrent == false) {
+    if (!widget.enabled ||
+        MediaQuery.disableAnimationsOf(context) ||
+        ModalRoute.of(context)?.isCurrent == false) {
       _previous = widget.label;
       _plan = RollingFigurePlan.empty;
       _motion.value = 1;

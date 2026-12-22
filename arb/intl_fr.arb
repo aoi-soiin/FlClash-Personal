@@ -1200,7 +1200,6 @@
   "statusExitAddress": "Vérification de l’IP de sortie",
   "statusExitAddressDesc": "Désactivée, la carte affiche la durée d’exécution, le profil et le mode de sortie",
   "statusStyleClassic": "Classique",
-  "statusStyleBloom": "Éclosion",
   "dashboardReplaceCard": "Remplacer « {name} »",
   "customImportSkipped": "{count, plural, =1{1 réglage non pris en charge par l’éditeur a été ignoré} other{{count} réglages non pris en charge par l’éditeur ont été ignorés}}",
   "autoInclude": "Inclure automatiquement",

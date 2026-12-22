@@ -4066,9 +4066,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get statusStyleClassic => 'Классический';
 
   @override
-  String get statusStyleBloom => 'Цветение';
-
-  @override
   String dashboardReplaceCard(Object name) {
     return 'Заменить «$name»';
   }

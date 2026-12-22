@@ -3976,9 +3976,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statusStyleClassic => '클래식';
 
   @override
-  String get statusStyleBloom => '개화';
-
-  @override
   String dashboardReplaceCard(Object name) {
     return '$name 교체';
   }

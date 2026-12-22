@@ -3862,9 +3862,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statusStyleClassic => '经典';
 
   @override
-  String get statusStyleBloom => '盛开';
-
-  @override
   String dashboardReplaceCard(Object name) {
     return '替换「$name」';
   }

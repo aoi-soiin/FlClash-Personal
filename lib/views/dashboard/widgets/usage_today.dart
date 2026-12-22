@@ -12,9 +12,11 @@ import 'package:fl_clash/ui/percent_ring.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/usage/usage.dart';
+import 'package:fl_clash/views/usage/usage_bars.dart';
 import 'package:fl_clash/views/usage/usage_summary.dart';
 import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -212,35 +214,128 @@ class _AndroidUsageCardState extends ConsumerState<_AndroidUsageCard> {
   }
 }
 
-class _UsageArcBackdrop extends StatelessWidget {
+class _UsageArcBackdrop extends StatefulWidget {
   const _UsageArcBackdrop({required this.sum});
 
   final UsageSum sum;
+
+  @override
+  State<_UsageArcBackdrop> createState() => _UsageArcBackdropState();
+}
+
+class _UsageArcBackdropState extends State<_UsageArcBackdrop>
+    with SingleTickerProviderStateMixin {
+  static final _blendSpring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 576,
+    ratio: 1,
+  );
+
+  late final Ticker _ticker = createTicker(_tick);
+  final _time = ValueNotifier<double>(0);
+  late final UsageSpring _value = UsageSpring(0, clamp01: true);
+  late final UsageSpring _emptyBlend = UsageSpring(_targetEmpty, clamp01: true);
+  double _origin = 0;
+  var _started = false;
+
+  bool get _isEmpty => widget.sum.total == 0;
+  double get _targetValue => _isEmpty ? 0 : widget.sum.proxyPercent / 100;
+  double get _targetEmpty => _isEmpty ? 1 : 0;
+
+  void _tick(Duration elapsed) {
+    final t = _origin + elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    final done =
+        _value.isDone(t, tolerance: 0.001) &&
+        _emptyBlend.isDone(t, tolerance: 0.005);
+    if (done) {
+      _ticker.stop();
+      _value.snap(_value.target, t);
+      _emptyBlend.snap(_emptyBlend.target, t);
+    }
+    _time.value = t;
+  }
+
+  void _snap() {
+    _ticker.stop();
+    final t = _time.value;
+    _value.snap(_targetValue, t);
+    _emptyBlend.snap(_targetEmpty, t);
+  }
+
+  void _retarget() {
+    final target = _targetValue;
+    final targetEmpty = _targetEmpty;
+    if ((_value.target - target).abs() <= 1e-6 &&
+        (_emptyBlend.target - targetEmpty).abs() <= 1e-6) {
+      return;
+    }
+    final t = _time.value;
+    _value.retarget(target, t, usageSpring);
+    _emptyBlend.retarget(targetEmpty, t, _blendSpring);
+    if (!_ticker.isActive) {
+      _origin = t;
+      _ticker.start();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      if (context.disableAnimations) {
+        _snap();
+      } else {
+        _retarget();
+      }
+    } else if (context.disableAnimations && _ticker.isActive) {
+      _snap();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_UsageArcBackdrop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sum == widget.sum) return;
+    if (context.disableAnimations) {
+      _snap();
+    } else {
+      _retarget();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _time.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
     final dark = colorScheme.brightness == Brightness.dark;
-    final empty = sum.total == 0;
-    final target = empty ? 0.0 : sum.proxyPercent / 100;
+    final emptyTarget = _isEmpty;
     final textDirection = Directionality.of(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: target),
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 520),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, _) => CustomPaint(
-        painter: PercentArcPainter(
-          value: value,
-          empty: empty,
-          on: colorScheme.primary,
-          off: empty ? colors.track : colors.series2,
-          wash: colorScheme.primary.withValues(alpha: dark ? 0.11 : 0.065),
-          textDirection: textDirection,
-        ),
-      ),
+    return ValueListenableBuilder<double>(
+      valueListenable: _time,
+      builder: (context, t, _) {
+        final value = _value.valueAt(t).clamp(0.0, 1.0);
+        final emptyMix = _emptyBlend.valueAt(t).clamp(0.0, 1.0);
+        final off = Color.lerp(colors.series2, colors.track, emptyMix)!;
+        final showEmpty = emptyTarget && value < 0.005;
+        return CustomPaint(
+          painter: PercentArcPainter(
+            value: value,
+            empty: showEmpty,
+            on: colorScheme.primary,
+            off: off,
+            wash: colorScheme.primary.withValues(alpha: dark ? 0.11 : 0.065),
+            textDirection: textDirection,
+          ),
+        );
+      },
     );
   }
 }
