@@ -1127,6 +1127,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loose => '宽松';
 
   @override
+  String get allProfiles => '全部配置';
+
+  @override
   String get profilesSort => '配置排序';
 
   @override

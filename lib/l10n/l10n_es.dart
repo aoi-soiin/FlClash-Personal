@@ -1172,6 +1172,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loose => 'Amplio';
 
   @override
+  String get allProfiles => 'Todos los perfiles';
+
+  @override
   String get profilesSort => 'Ordenar perfiles';
 
   @override

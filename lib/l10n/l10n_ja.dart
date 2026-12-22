@@ -1130,6 +1130,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get loose => 'ゆったり';
 
   @override
+  String get allProfiles => 'すべてのプロファイル';
+
+  @override
   String get profilesSort => 'プロファイルの並べ替え';
 
   @override

@@ -359,6 +359,7 @@
   "standard": "Estándar",
   "ultra": "Ultra",
   "loose": "Amplio",
+  "allProfiles": "Todos los perfiles",
   "profilesSort": "Ordenar perfiles",
   "start": "Iniciar",
   "runTime": "Tiempo de ejecución",

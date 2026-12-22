@@ -2265,6 +2265,12 @@ abstract class AppLocalizations {
   /// **'Loose'**
   String get loose;
 
+  /// No description provided for @allProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'All profiles'**
+  String get allProfiles;
+
   /// No description provided for @profilesSort.
   ///
   /// In en, this message translates to:

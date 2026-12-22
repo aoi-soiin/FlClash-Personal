@@ -280,15 +280,59 @@ void main() {
         },
       );
     }
-    testWidgets('a phone updates by a pull, not a button', (tester) async {
-      await pump(tester, isMobile: true);
+    testWidgets(
+      'a phone keeps update and resources in the bar and sort in the header',
+      (tester) async {
+        final download = _PendingDownload();
+        await pump(tester, isMobile: true, download: download);
 
-      expect(tip('Update'), findsNothing);
-      expect(tip('Sort profiles'), findsOneWidget);
-      expect(tip('Profile resources'), findsOneWidget);
-      expect(tip('Add profile'), findsOneWidget);
-      expect(find.byType(SliverRefresh, skipOffstage: false), findsOneWidget);
-    });
+        final barUpdate = find.descendant(
+          of: find.byType(AppBar),
+          matching: tip('Update'),
+        );
+        final barResources = find.descendant(
+          of: find.byType(AppBar),
+          matching: tip('Profile resources'),
+        );
+        final barAdd = find.descendant(
+          of: find.byType(AppBar),
+          matching: tip('Add profile'),
+        );
+        final barSort = find.descendant(
+          of: find.byType(AppBar),
+          matching: tip('Sort profiles'),
+        );
+        expect(barUpdate, findsOneWidget);
+        expect(barResources, findsOneWidget);
+        expect(barAdd, findsOneWidget);
+        expect(barSort, findsNothing);
+        expect(tip('More'), findsNothing);
+        expect(find.text('All profiles'), findsOneWidget);
+        expect(tip('Sort profiles'), findsOneWidget);
+        expect(find.byType(SliverRefresh, skipOffstage: false), findsOneWidget);
+
+        await tester.tap(barUpdate);
+        await tester.pump();
+        expect(download.started, [profile.id]);
+        expect(
+          find.descendant(
+            of: find.byType(AppBarActionButton),
+            matching: find.byType(ActivityIndicator),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<LoadingBar>(find.byType(LoadingBar)).active,
+          isFalse,
+        );
+        download.pending.complete();
+        await tester.pumpAndSettle();
+
+        await tester.tap(tip('Sort profiles'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ReorderableProfilesSheet), findsOneWidget);
+      },
+    );
 
     testWidgets('a desktop reports subscription refresh in the bar', (
       tester,

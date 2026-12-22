@@ -1172,6 +1172,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loose => 'Aérée';
 
   @override
+  String get allProfiles => 'Tous les profils';
+
+  @override
   String get profilesSort => 'Trier les profils';
 
   @override

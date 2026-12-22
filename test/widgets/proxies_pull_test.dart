@@ -186,7 +186,7 @@ void main() {
   ) async {
     setTestView(tester, const Size(390, 800));
     await mount(tester);
-    expect(barButtons(tester), ['Search', 'Scroll to selected', 'More']);
+    expect(barButtons(tester), ['Search', 'Delay test', 'More']);
     expect(find.byType(SliverRefresh, skipOffstage: false), findsOneWidget);
   }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
@@ -199,7 +199,7 @@ void main() {
   });
 
   testWidgets(
-    'mobile pull tests the selected group once with a single locate action',
+    'mobile tab keeps manual delay test alongside pull and blocks retries',
     (tester) async {
       const size = Size(390, 800);
       setTestView(tester, size);
@@ -208,9 +208,7 @@ void main() {
       final calls = <String>[];
       stubDelay(reply, calls);
       await mount(tester);
-      expect(barButtons(tester), ['Search', 'Scroll to selected', 'More']);
-      await tester.tap(find.byTooltip('Scroll to selected'));
-      await tester.pumpAndSettle();
+      expect(barButtons(tester), ['Search', 'Delay test', 'More']);
       await tester.drag(find.byType(TabBarView), const Offset(-340, 0));
       await tester.pumpAndSettle();
       expect(calls, isEmpty);
@@ -263,22 +261,157 @@ void main() {
       expect(calls, ['node-C']);
       expect(indicator, findsOneWidget);
       expect(globalContainer.read(delayTestingGroupsProvider), {'C'});
+      final barSpinner = find.descendant(
+        of: find.byType(AppBarActionButton),
+        matching: find.byType(ActivityIndicator),
+      );
+      expect(barSpinner, findsOneWidget);
       await pull();
       expect(triggers, 1);
       expect(calls, ['node-C']);
       expect(indicator, findsOneWidget);
-      expect(find.byTooltip('Delay test'), findsNothing);
       reply.complete(
         const DelayResult(name: 'node-C', url: defaultTestUrl, value: 42),
       );
       await tester.pumpAndSettle();
       expect(indicator, findsNothing);
+      expect(barSpinner, findsNothing);
       expect(find.bySemanticsLabel('Testing latency'), findsNothing);
       expect(globalContainer.read(delayTestingGroupsProvider), isEmpty);
       await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
       expect(find.text('Scroll to selected'), findsNothing);
       expect(find.text('Delay test'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'mobile floating locate appears only when selected proxy leaves view',
+    (tester) async {
+      const size = Size(390, 800);
+      setTestView(tester, size);
+      final longGroup = Group(
+        type: GroupType.Selector,
+        name: 'B',
+        all: [for (var i = 0; i < 80; i++) Proxy(name: 'node-$i', type: 'ss')],
+      );
+      final profile = Profile.normal().copyWith(
+        currentGroupName: 'B',
+        selectedMap: {'B': 'node-0'},
+      );
+      final container = ProviderContainer(
+        overrides: [
+          initProvider.overrideWithBuild((_, _) => true),
+          coreHandlerProvider.overrideWithValue(mocks.controller),
+          currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          currentGroupsStateProvider.overrideWithValue(
+            GroupsState(value: [longGroup]),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(currentProfileProvider, (_, _) {});
+      addTearDown(sub.close);
+      globalState.container = container;
+      container.read(viewSizeProvider.notifier).value = size;
+      container
+          .read(proxiesStyleSettingProvider.notifier)
+          .update((state) => state.copyWith(type: ProxiesType.tab));
+      container.read(groupsProvider.notifier).value = [longGroup];
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ProxiesView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Scroll to selected'), findsNothing);
+
+      final scrollable = find.descendant(
+        of: find.byType(RefreshScrollView),
+        matching: find.byType(Scrollable),
+      );
+      tester.state<ScrollableState>(scrollable).position.jumpTo(900);
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Scroll to selected'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Scroll to selected'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.state<ScrollableState>(scrollable).position.pixels,
+        closeTo(0, 1),
+      );
+      expect(find.byTooltip('Scroll to selected'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'mobile floating locate snaps cleanly under reduced motion when off-screen',
+    (tester) async {
+      const size = Size(390, 800);
+      setTestView(tester, size);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final longGroup = Group(
+        type: GroupType.Selector,
+        name: 'B',
+        all: [for (var i = 0; i < 80; i++) Proxy(name: 'node-$i', type: 'ss')],
+      );
+      final profile = Profile.normal().copyWith(
+        currentGroupName: 'B',
+        selectedMap: {'B': 'node-0'},
+      );
+      final container = ProviderContainer(
+        overrides: [
+          initProvider.overrideWithBuild((_, _) => true),
+          coreHandlerProvider.overrideWithValue(mocks.controller),
+          currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          currentGroupsStateProvider.overrideWithValue(
+            GroupsState(value: [longGroup]),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(currentProfileProvider, (_, _) {});
+      addTearDown(sub.close);
+      globalState.container = container;
+      container.read(viewSizeProvider.notifier).value = size;
+      container
+          .read(proxiesStyleSettingProvider.notifier)
+          .update((state) => state.copyWith(type: ProxiesType.tab));
+      container.read(groupsProvider.notifier).value = [longGroup];
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ProxiesView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Scroll to selected'), findsNothing);
+
+      container
+          .read(profilesProvider.notifier)
+          .put(profile.copyWith(selectedMap: {'B': 'node-60'}));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byTooltip('Scroll to selected'), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      container
+          .read(profilesProvider.notifier)
+          .put(profile.copyWith(selectedMap: {'B': 'node-0'}));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byTooltip('Scroll to selected'), findsNothing);
+      expect(tester.binding.hasScheduledFrame, isFalse);
     },
   );
 }

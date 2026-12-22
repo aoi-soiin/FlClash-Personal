@@ -1160,6 +1160,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loose => 'Loose';
 
   @override
+  String get allProfiles => 'All profiles';
+
+  @override
   String get profilesSort => 'Sort profiles';
 
   @override

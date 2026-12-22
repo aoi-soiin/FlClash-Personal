@@ -26,7 +26,10 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
 
   // The same instance on every build, so the bar changing with the current
   // group or its delay test leaves the page alone.
-  late final _tabView = ProxiesTabView(key: _proxiesTabKey);
+  late final _tabView = ProxiesTabView(
+    key: _proxiesTabKey,
+    enableFloatingLocate: !widget.picker,
+  );
   bool _isTab = false;
 
   void _updateStyle(
@@ -159,17 +162,20 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         );
     final picker = widget.picker;
     final mobile = ViewScope.isMobileOf(context);
-    final locate = IconButtonData(
-      glyph: AppGlyphs.locate,
-      onPressed: () => _proxiesTabKey.currentState?.scrollToGroupSelected(),
-      tooltip: context.appLocalizations.scrollToSelected,
-    );
-    final delay = _isTab && (picker || !mobile) ? _delayAction() : null;
+    final delay = _isTab ? _delayAction() : null;
+    final locate = _isTab && !picker && !mobile
+        ? IconButtonData(
+            glyph: AppGlyphs.locate,
+            onPressed: () =>
+                _proxiesTabKey.currentState?.scrollToGroupSelected(),
+            tooltip: context.appLocalizations.scrollToSelected,
+          )
+        : null;
     return Scaffold(
       isLoading: isLoading || !isInit,
       resizeToAvoidBottomInset: false,
-      searchActions: [if (_isTab) delay ?? locate],
-      iconActions: [?delay, if (_isTab && !picker) locate],
+      searchActions: [?delay],
+      iconActions: [?delay, ?locate],
       menuItems: picker ? const [] : _buildMenuItems(context, style),
       title: context.appLocalizations.proxies,
       searchState: AppBarSearchState(onSearch: _onSearch),

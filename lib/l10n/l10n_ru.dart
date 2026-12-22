@@ -1160,6 +1160,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loose => 'Свободный';
 
   @override
+  String get allProfiles => 'Все профили';
+
+  @override
   String get profilesSort => 'Сортировка профилей';
 
   @override

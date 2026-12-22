@@ -408,6 +408,7 @@
   "standard": "Standard",
   "ultra": "Ultra",
   "loose": "Loose",
+  "allProfiles": "All profiles",
   "profilesSort": "Sort profiles",
   "start": "Start",
   "runTime": "Run time",

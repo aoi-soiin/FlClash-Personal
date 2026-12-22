@@ -1130,6 +1130,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loose => '넓게';
 
   @override
+  String get allProfiles => '모든 프로필';
+
+  @override
   String get profilesSort => '프로필 정렬';
 
   @override
