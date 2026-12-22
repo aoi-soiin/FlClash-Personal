@@ -55,6 +55,9 @@ void main() {
 
   ThemeProps readTheme() => container.read(themeSettingProvider);
 
+  Finder settingText(String text) =>
+      find.descendant(of: find.byType(ListView), matching: find.text(text));
+
   group('theme mode', () {
     testWidgets('defaults to following the system', (tester) async {
       await pumpThemeView(tester);
@@ -65,15 +68,15 @@ void main() {
     testWidgets('switches to light and back to dark', (tester) async {
       await pumpThemeView(tester);
 
-      await tester.tap(find.text('Light'));
+      await tester.tap(settingText('Light'));
       await tester.pumpAndSettle();
       expect(readTheme().themeMode, ThemeMode.light);
 
-      await tester.tap(find.text('Dark'));
+      await tester.tap(settingText('Dark'));
       await tester.pumpAndSettle();
       expect(readTheme().themeMode, ThemeMode.dark);
 
-      await tester.tap(find.text('Auto'));
+      await tester.tap(settingText('Auto'));
       await tester.pumpAndSettle();
       expect(readTheme().themeMode, ThemeMode.system);
     });
@@ -301,7 +304,7 @@ void main() {
       tester,
     ) async {
       await pumpThemeView(tester);
-      final toggle = find.text('Filled icons');
+      final toggle = settingText('Filled icons');
 
       expect(readTheme().filledPrefixIcons, isFalse);
       expect(toggle, findsOneWidget);
@@ -344,11 +347,11 @@ void main() {
 
       expect(readTheme().pureBlack, isFalse);
 
-      await tester.tap(find.text('Pure black'));
+      await tester.tap(settingText('Pure black'));
       await tester.pumpAndSettle();
       expect(readTheme().pureBlack, isTrue);
 
-      await tester.tap(find.text('Standard').first);
+      await tester.tap(settingText('Standard').first);
       await tester.pumpAndSettle();
       expect(readTheme().pureBlack, isFalse);
     });
@@ -362,11 +365,11 @@ void main() {
 
       expect(readSetting().floatingNavigationBar, isTrue);
 
-      await tester.tap(find.text('Docked'));
+      await tester.tap(settingText('Docked'));
       await tester.pumpAndSettle();
       expect(readSetting().floatingNavigationBar, isFalse);
 
-      await tester.tap(find.text('Floating').last);
+      await tester.tap(settingText('Floating').last);
       await tester.pumpAndSettle();
       expect(readSetting().floatingNavigationBar, isTrue);
     });
@@ -377,9 +380,9 @@ void main() {
         await pumpThemeView(tester);
         expect(readSetting().floatingNavigationBar, isTrue);
         expect(readSetting().capsuleNavigationBar, isFalse);
-        expect(find.text('Capsule collapse position'), findsNothing);
-        await tester.ensureVisible(find.text('Capsule'));
-        await tester.tap(find.text('Capsule'));
+        expect(settingText('Capsule collapse position'), findsNothing);
+        await tester.ensureVisible(settingText('Capsule'));
+        await tester.tap(settingText('Capsule'));
         await tester.pumpAndSettle();
         expect(readSetting().floatingNavigationBar, isTrue);
         expect(readSetting().capsuleNavigationBar, isTrue);
@@ -390,10 +393,10 @@ void main() {
           isTrue,
         );
 
-        final position = find.text('Capsule collapse position');
+        final position = settingText('Capsule collapse position');
         await tester.ensureVisible(position);
         expect(readSetting().capsuleNavigationOnRight, isTrue);
-        expect(find.text('Right'), findsOneWidget);
+        expect(settingText('Right'), findsOneWidget);
         await tester.tap(position);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Left').last);
@@ -405,12 +408,12 @@ void main() {
           ).capsuleNavigationOnRight,
           isFalse,
         );
-        await tester.ensureVisible(find.text('Floating'));
-        await tester.tap(find.text('Floating'));
+        await tester.ensureVisible(settingText('Floating'));
+        await tester.tap(settingText('Floating'));
         await tester.pumpAndSettle();
         expect(readSetting().floatingNavigationBar, isTrue);
         expect(readSetting().capsuleNavigationBar, isFalse);
-        expect(find.text('Capsule collapse position'), findsNothing);
+        expect(settingText('Capsule collapse position'), findsNothing);
         expect(
           AppSettingProps.fromJson({
             'floatingNavigationBar': false,
@@ -426,11 +429,11 @@ void main() {
 
       expect(readSetting().tabAnimation, TabAnimation.fade);
 
-      await tester.tap(find.text('Slide'));
+      await tester.tap(settingText('Slide'));
       await tester.pumpAndSettle();
       expect(readSetting().tabAnimation, TabAnimation.slide);
 
-      await tester.tap(find.text('Fade'));
+      await tester.tap(settingText('Fade'));
       await tester.pumpAndSettle();
       expect(readSetting().tabAnimation, TabAnimation.fade);
     });

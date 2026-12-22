@@ -19,16 +19,15 @@ class ThemeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    return BaseScaffold(
+    return Scaffold(
       title: appLocalizations.theme,
+      header: const ThemeLivePreview(),
       body: ListView(
         padding: EdgeInsets.only(
-          top: context.appBarInset,
+          top: infoSectionSpacing,
           bottom: 32 + context.bottomInset,
         ),
         children: [
-          const ThemeLivePreview(),
-          const SizedBox(height: infoSectionSpacing),
           const _ThemeModeItem(),
           const SizedBox(height: infoSectionSpacing),
           const _PureBlackItem(),
