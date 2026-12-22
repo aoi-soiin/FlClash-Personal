@@ -6,12 +6,12 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
-import 'package:fl_clash/views/config/advanced.dart';
 import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/filters.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/config/icon_sets.dart';
 import 'package:fl_clash/views/config/mitm.dart';
+import 'package:fl_clash/views/config/mitm_certificate.dart';
 import 'package:fl_clash/views/config/mitm_modules.dart';
 import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
@@ -25,6 +25,7 @@ import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/views/font_family.dart';
 import 'package:fl_clash/views/hotkey.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
+import 'package:fl_clash/views/profiles/resources.dart';
 import 'package:fl_clash/views/theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -149,7 +150,7 @@ List<ToolsSearchEntry> _topLevelEntries(
     if (system.isAndroid)
       ToolsSearchEntry(
         title: l.accessControl,
-        section: l.settings,
+        section: l.coreGroup,
         glyph: AppGlyphs.appsList,
         keywords: [l.app, 'VPN'],
         builder: (_) => const AccessView(),
@@ -162,10 +163,10 @@ List<ToolsSearchEntry> _topLevelEntries(
       builder: (_) => const BackupAndRestore(),
     ),
     ToolsSearchEntry(
-      title: l.advancedConfig,
-      section: l.settings,
-      glyph: AppGlyphs.wrench,
-      builder: (_) => const AdvancedConfigView(),
+      title: l.profileResources,
+      section: l.profiles,
+      glyph: AppGlyphs.resourceBox,
+      builder: (_) => const ProfileResourcesView(),
     ),
     ToolsSearchEntry(
       title: l.general,
@@ -270,10 +271,11 @@ List<ToolsSearchEntry> _themeEntries(AppLocalizations l) {
 List<ToolsSearchEntry> _advancedEntries(AppLocalizations l) {
   Widget networkPage(BuildContext _) =>
       BaseScaffold(title: l.network, body: const NetworkListView());
+  final basicResources = '${l.profileResources} · ${l.resourcesBasic}';
   return [
     ToolsSearchEntry(
       title: l.network,
-      section: l.advancedConfig,
+      section: l.coreGroup,
       glyph: AppGlyphs.key,
       keywords: [
         'VPN',
@@ -293,14 +295,14 @@ List<ToolsSearchEntry> _advancedEntries(AppLocalizations l) {
     ),
     ToolsSearchEntry(
       title: l.tun,
-      section: '${l.advancedConfig} · ${l.network}',
+      section: '${l.coreGroup} · ${l.network}',
       glyph: AppGlyphs.key,
       keywords: ['VPN', 'TUN', 'MTU', 'IPv6', l.bypassPrivateRoute],
       builder: networkPage,
     ),
     ToolsSearchEntry(
       title: 'DNS',
-      section: l.advancedConfig,
+      section: l.coreGroup,
       glyph: AppGlyphs.dns,
       keywords: [
         'Fake-IP',
@@ -318,28 +320,28 @@ List<ToolsSearchEntry> _advancedEntries(AppLocalizations l) {
     ),
     ToolsSearchEntry(
       title: l.addedRules,
-      section: l.advancedConfig,
+      section: basicResources,
       glyph: AppGlyphs.rules,
       builder: (_) => const AddedRulesView(),
     ),
     ToolsSearchEntry(
       title: l.script,
-      section: l.advancedConfig,
+      section: basicResources,
       glyph: AppGlyphs.code,
       builder: (_) => const ScriptsView(),
     ),
     ToolsSearchEntry(
       title: l.tailscale,
-      section: l.advancedConfig,
+      section: l.coreGroup,
       glyph: AppGlyphs.computer,
-      keywords: [l.meshNetworks, l.tailnetSettings],
+      keywords: [l.tailnetSettings, 'Tailnet'],
       builder: (_) => const TailscaleView(),
     ),
   ];
 }
 
 List<ToolsSearchEntry> _customResourceAndMitmEntries(AppLocalizations l) {
-  final customSection = '${l.advancedConfig} · ${l.customResources}';
+  final customSection = '${l.profileResources} · ${l.resourcesAdvanced}';
   return [
     ToolsSearchEntry(
       title: l.proxies,
@@ -366,35 +368,44 @@ List<ToolsSearchEntry> _customResourceAndMitmEntries(AppLocalizations l) {
       builder: (_) => const IconSetsView(),
     ),
     ToolsSearchEntry(
-      title: l.mitm,
-      section: l.advancedConfig,
-      glyph: AppGlyphs.sliders,
-      keywords: [
-        l.mitmModules,
-        l.installCertificate,
-        l.exportCertificate,
-        'CA',
-      ],
-      builder: (_) => const AdvancedConfigView(),
+      title: l.httpsDecryption,
+      section: l.mitm,
+      glyph: AppGlyphs.lockOpen,
+      keywords: [l.mitm, 'HTTPS'],
+      itemBuilder: (_) => const MitmEnableItem(),
     ),
     ToolsSearchEntry(
-      title: l.mitmModules,
-      section: '${l.advancedConfig} · ${l.mitm}',
-      glyph: AppGlyphs.puzzle,
-      builder: (_) => const MitmModulesView(),
-    ),
-    ToolsSearchEntry(
-      title: '${l.mitm} · ${l.options}',
-      section: l.advancedConfig,
-      glyph: AppGlyphs.sliders,
+      title: l.certificate,
+      section: l.mitm,
+      glyph: AppGlyphs.certificate,
       keywords: [
+        l.mitm,
         l.installCertificate,
         l.exportCertificate,
         l.regenerateCertificate,
         l.removeCertificate,
         'CA',
       ],
-      builder: (_) => MitmOptionsView(isAndroid: system.isAndroid),
+      itemBuilder: (_) => MitmCertificateItem(isAndroid: system.isAndroid),
+    ),
+    ToolsSearchEntry(
+      title: l.mitmModules,
+      section: l.mitm,
+      glyph: AppGlyphs.puzzle,
+      builder: (_) => const MitmModulesView(),
+    ),
+    ToolsSearchEntry(
+      title: l.hostname,
+      section: l.mitm,
+      glyph: AppGlyphs.target,
+      keywords: [l.mitm],
+      itemBuilder: (_) => const MitmHostnameItem(),
+    ),
+    ToolsSearchEntry(
+      title: '${l.mitm} · ${l.options}',
+      section: l.mitm,
+      glyph: AppGlyphs.sliders,
+      builder: (_) => const MitmOptionsView(),
     ),
   ];
 }

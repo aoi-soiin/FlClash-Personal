@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/glyph_finders.dart';
+import '../helpers/mitm_fakes.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
@@ -22,7 +23,10 @@ void main() {
 
   setUp(() {
     container = ProviderContainer(
-      overrides: [profilesProvider.overrideWith(TestProfiles.new)],
+      overrides: [
+        noMitmCertificate,
+        profilesProvider.overrideWith(TestProfiles.new),
+      ],
     );
     globalState.container = container;
     container.read(viewSizeProvider.notifier).update((_) => _phoneSize);
@@ -68,7 +72,7 @@ void main() {
         matching: find.text('DNS'),
       );
       expect(dnsRow, findsOneWidget);
-      expect(find.text(currentAppLocalizations.advancedConfig), findsWidgets);
+      expect(find.text(currentAppLocalizations.coreGroup), findsWidgets);
       expect(find.text(currentAppLocalizations.disclaimer), findsNothing);
 
       await tester.tap(dnsRow);
@@ -90,8 +94,8 @@ void main() {
       await tester.tap(closeButton);
       await tester.pumpAndSettle();
 
-      expect(find.text(currentAppLocalizations.theme), findsOneWidget);
-      expect(find.text(currentAppLocalizations.disclaimer), findsOneWidget);
+      expect(find.text(currentAppLocalizations.coreGroup), findsOneWidget);
+      expect(find.text(currentAppLocalizations.mitm), findsOneWidget);
     },
   );
 }

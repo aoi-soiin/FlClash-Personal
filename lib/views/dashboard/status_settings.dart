@@ -59,42 +59,36 @@ class StatusSettingsSheet extends ConsumerWidget {
     return Scaffold(
       backgroundColor: DashboardColors.of(context).page,
       title: appLocalizations.statusCardSettings,
-      body: SingleChildScrollView(
-        padding: context.listInsets.page().copyWith(
-          top: context.contentTopPadding,
-          bottom: _sheetInset + context.bottomInset,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            generateSection(
-              atTop: true,
-              footer: appLocalizations.statusExitAddressDesc,
-              items: [
-                ConfigToggleItem(
-                  selector: appSettingProvider.select(
-                    (state) => state.statusCardExitAddress,
-                  ),
-                  title: (l10n) => l10n.statusExitAddress,
-                  onChanged: (ref, value) => ref
-                      .read(appSettingProvider.notifier)
-                      .update(
-                        (state) => state.copyWith(statusCardExitAddress: value),
-                      ),
+      body: SectionsView(
+        shrinkWrap: true,
+        bottom: _sheetInset,
+        children: [
+          generateSection(
+            footer: appLocalizations.statusExitAddressDesc,
+            items: [
+              ConfigToggleItem(
+                selector: appSettingProvider.select(
+                  (state) => state.statusCardExitAddress,
                 ),
-              ],
-            ),
-            const SizedBox(height: _sheetInset),
-            SizedBox(
-              height: height,
-              child: const ExcludeSemantics(
-                child: AbsorbPointer(
-                  child: RepaintBoundary(child: StatusCard(preview: true)),
-                ),
+                title: (l10n) => l10n.statusExitAddress,
+                onChanged: (ref, value) => ref
+                    .read(appSettingProvider.notifier)
+                    .update(
+                      (state) => state.copyWith(statusCardExitAddress: value),
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: _sheetInset),
+          SizedBox(
+            height: height,
+            child: const ExcludeSemantics(
+              child: AbsorbPointer(
+                child: RepaintBoundary(child: StatusCard(preview: true)),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

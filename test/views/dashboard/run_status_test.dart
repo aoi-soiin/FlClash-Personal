@@ -277,6 +277,7 @@ void main() {
     testWidgets('switches the outbound mode from its menu', (tester) async {
       container = containerWith();
       await pumpCard(tester);
+      expect(tester.widget<PopupAnchor>(find.byType(PopupAnchor)).bare, isTrue);
 
       await tester.tap(find.text('Rule'));
       await tester.pumpAndSettle();
@@ -316,6 +317,52 @@ void main() {
     });
   });
 
+  group('a focused start button', () {
+    for (final running in [false, true]) {
+      testWidgets('rings itself in onSurface, '
+          '${running ? 'running' : 'stopped'}', (tester) async {
+        container = containerWith(runTime: running ? 1 : null);
+        await pumpCard(tester);
+        await tester.pumpAndSettle();
+        final button = find.byType(OutboundStartToggle);
+        BorderSide? ring() {
+          final dynamic painter = tester
+              .widget<CustomPaint>(
+                find
+                    .descendant(
+                      of: button,
+                      matching: find.byWidgetPredicate(
+                        (widget) =>
+                            widget is CustomPaint && widget.painter != null,
+                      ),
+                    )
+                    .first,
+              )
+              .painter;
+          return painter.ring as BorderSide?;
+        }
+
+        expect(ring(), isNull);
+
+        final inside = find.descendant(
+          of: button,
+          matching: find.byType(GestureDetector),
+        );
+        Focus.of(tester.element(inside.first)).requestFocus();
+        await tester.pumpAndSettle();
+
+        final colorScheme = tester.element(button).colorScheme;
+        expect(
+          ring(),
+          focusRingSide(
+            colorScheme,
+            standsOff: true,
+          ).copyWith(color: colorScheme.onSurface),
+        );
+        expect(colorScheme.onSurface, isNot(colorScheme.primary));
+      });
+    }
+  });
   group('the status settings', () {
     testWidgets('default to the classic style over the exit address', (
       tester,
@@ -332,25 +379,19 @@ void main() {
     });
 
     for (final exitAddress in [true, false]) {
-      testWidgets(
-        'stand the classic card equally tall with the exit address '
-        '${exitAddress ? 'on' : 'off'}',
-        (tester) async {
-          container = containerWith(
-            exitAddress: exitAddress,
-            runTime: 1,
-          );
-          await pumpCard(tester);
-          await tester.pump(const Duration(seconds: 1));
+      testWidgets('stand the classic card equally tall with the exit address '
+          '${exitAddress ? 'on' : 'off'}', (tester) async {
+        container = containerWith(exitAddress: exitAddress, runTime: 1);
+        await pumpCard(tester);
+        await tester.pump(const Duration(seconds: 1));
 
-          expect(tester.takeException(), isNull);
-          expect(tester.getSize(find.byType(StatusCard)).height, 188);
-          expect(find.byType(OutboundStartToggle), findsOneWidget);
-          expect(find.byType(CookieBackdrop), findsOneWidget);
-          expect(ips?.watched ?? const [], [if (exitAddress) routedOutbound]);
-          await tester.pumpWidget(const SizedBox.shrink());
-        },
-      );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(StatusCard)).height, 188);
+        expect(find.byType(OutboundStartToggle), findsOneWidget);
+        expect(find.byType(CookieBackdrop), findsOneWidget);
+        expect(ips?.watched ?? const [], [if (exitAddress) routedOutbound]);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
     }
 
     Future<void> pumpDashboard(WidgetTester tester, Size size) async {
