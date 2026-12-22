@@ -76,13 +76,18 @@ class _HeldFlags extends CachingAssetBundle {
 }
 
 class _Ips extends OutboundIpProbe {
-  @override
-  RoutedProbeState<String, IpInfo> build() => const RoutedProbeState({
-    routedOutbound: ProbeEntry(
+  _Ips([
+    this._initial = const ProbeEntry(
       phase: ProbePhase.fresh,
       value: IpInfo(ip: _ip, countryCode: 'GB'),
     ),
-  });
+  ]);
+
+  final ProbeEntry<IpInfo> _initial;
+
+  @override
+  RoutedProbeState<String, IpInfo> build() =>
+      RoutedProbeState({routedOutbound: _initial});
 
   @override
   void watch(String target) {}
@@ -614,16 +619,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    Widget movableApp() => TestApp(
-      locale: const Locale('en'),
-      overrides: [
-        profilesProvider.overrideWithValue(const [_profile]),
-        suspendProvider.overrideWithValue(false),
-        outboundIpProbeProvider.overrideWith(_Ips.new),
-        ipQualityProvider.overrideWith((_, _) async => _residential),
-      ],
-      child: _card(),
-    );
+    Widget movableApp([OutboundIpProbe Function() create = _Ips.new]) =>
+        TestApp(
+          locale: const Locale('en'),
+          overrides: [
+            profilesProvider.overrideWithValue(const [_profile]),
+            suspendProvider.overrideWithValue(false),
+            outboundIpProbeProvider.overrideWith(create),
+            ipQualityProvider.overrideWith((_, _) async => _residential),
+          ],
+          child: _card(),
+        );
 
     _Ips ipsOf(WidgetTester tester) =>
         ProviderScope.containerOf(
@@ -657,10 +663,9 @@ void main() {
     testWidgets('holds the place of its flag until a country is known', (
       tester,
     ) async {
-      await tester.pumpWidget(movableApp());
-      await tester.pump();
-
-      ipsOf(tester).search();
+      await tester.pumpWidget(
+        movableApp(() => _Ips(const ProbeEntry(phase: ProbePhase.probing))),
+      );
       await tester.pump();
 
       expect(_badgePlaceholder(), findsOneWidget);
@@ -669,6 +674,34 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets(
+      'keeps the previous flag hovering during route switch then flips to new country',
+      (tester) async {
+        await tester.pumpWidget(movableApp());
+        await load(tester);
+        await tester.pumpAndSettle();
+        expect(_flag('GB'), findsOneWidget);
+
+        ipsOf(tester).search();
+        await tester.pump(const Duration(milliseconds: 120));
+
+        expect(_badgePlaceholder(), findsNothing);
+        expect(_flag('GB'), findsOneWidget);
+        expect(tester.widget<LocalCountryFlag>(_flag('GB')).refreshing, isTrue);
+
+        ipsOf(tester).moveTo('JP');
+        await load(tester);
+        await tester.pumpAndSettle();
+
+        expect(_flag('JP'), findsOneWidget);
+        expect(
+          tester.widget<LocalCountryFlag>(_flag('JP')).refreshing,
+          isFalse,
+        );
+        expect(_badgePlaceholder(), findsNothing);
+      },
+    );
 
     testWidgets('shows a globe without a country code', (tester) async {
       await tester.pumpWidget(movableApp());

@@ -284,6 +284,34 @@ class _CountryBadge extends StatefulWidget {
 class _CountryBadgeState extends State<_CountryBadge> {
   var _hovered = false;
   var _focused = false;
+  String? _shownCode;
+
+  String? _knownCode(String raw) {
+    final normalized = raw.trim().toUpperCase();
+    final canonical = normalized == 'UK' ? 'GB' : normalized;
+    return localCountryFlags.containsKey(canonical) ? raw : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.flag case CountryFlag(:final code)) {
+      _shownCode = _knownCode(code);
+    }
+  }
+
+  @override
+  void didUpdateWidget(_CountryBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    switch (widget.flag) {
+      case CountryFlag(:final code):
+        _shownCode = _knownCode(code);
+      case UnknownFlag():
+        _shownCode = null;
+      case AwaitedFlag():
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -294,6 +322,11 @@ class _CountryBadgeState extends State<_CountryBadge> {
     final enabled = !widget.checking;
     final size = widget.size;
     final flag = widget.flag;
+    final activeCode = switch (flag) {
+      CountryFlag(:final code) => code,
+      AwaitedFlag() => _shownCode,
+      UnknownFlag() => null,
+    };
     final tooltip = context.appLocalizations.retry;
     final unknown = _UnknownCountry(size: size, color: foreground);
     final placeholder = LocalCountryFlagPlaceholder(size: size);
@@ -320,15 +353,15 @@ class _CountryBadgeState extends State<_CountryBadge> {
                 ),
               ),
               child: switch (flag) {
-                AwaitedFlag() => placeholder,
-                CountryFlag(:final code) => LocalCountryFlag(
-                  countryCode: code,
+                UnknownFlag() => unknown,
+                AwaitedFlag() when activeCode == null => placeholder,
+                _ => LocalCountryFlag(
+                  countryCode: activeCode,
                   size: size,
-                  refreshing: widget.checking,
+                  refreshing: widget.checking || flag is AwaitedFlag,
                   fallback: unknown,
                   placeholder: placeholder,
                 ),
-                UnknownFlag() => unknown,
               },
             ),
           ),

@@ -260,16 +260,23 @@ class _FlagMagneticStageState extends State<_FlagMagneticStage>
       widget.onRetire(previous);
       return;
     }
-    final stale = _outgoing;
-    _startRy = _flipping ? 0 : _hoverRyDeg;
-    _startRx = _flipping ? 0 : _hoverRxDeg;
-    _outgoing = previous;
-    _shown = next;
+    final keepExistingOutgoing =
+        _flipping && _outgoing != null && _flip.value < 0.05;
+    if (keepExistingOutgoing) {
+      widget.onRetire(previous);
+      _shown = next;
+    } else {
+      final stale = _outgoing;
+      _startRy = _flipping ? 0 : _hoverRyDeg;
+      _startRx = _flipping ? 0 : _hoverRxDeg;
+      _outgoing = previous;
+      _shown = next;
+      if (stale != null) widget.onRetire(stale);
+    }
     _flipping = true;
     _seek.stop();
     _hoverLift.stop();
     _hoverLift.value = 0;
-    if (stale != null) widget.onRetire(stale);
     _flip.value = 0;
     _flip.animateWith(
       SpringSimulation(
@@ -372,10 +379,10 @@ class _FlagMagneticStageState extends State<_FlagMagneticStage>
                 final fall = clamped < 0.72
                     ? 1.0
                     : (1.0 - (clamped - 0.72) / 0.28).clamp(0.0, 1.0);
-                final swell = fall * (0.08 + 0.06 * wave);
+                final swell = fall * (0.08 + 0.10 * wave);
                 scale = 1.0 + swell;
-                dy = -1.5 * fall;
-                liftShadow = (swell / 0.13).clamp(0.0, 1.0);
+                dy = -1.8 * fall;
+                liftShadow = (swell / 0.16).clamp(0.0, 1.0);
                 edgeGloss = wave;
                 hoverGloss = 0;
                 sheenPos = -0.2 + p * 1.4;
@@ -392,8 +399,9 @@ class _FlagMagneticStageState extends State<_FlagMagneticStage>
                 sheenPos = 0.5 + (ryDeg / 14.0) * 0.35;
               }
 
+              final perspective = 1.0 / math.max(widget.size * 3.8, 120.0);
               final matrix = Matrix4.identity()
-                ..setEntry(3, 2, 0.0022)
+                ..setEntry(3, 2, perspective)
                 ..translateByDouble(0.0, dy, 0.0, 1.0)
                 ..scaleByDouble(scale, scale, 1.0, 1.0)
                 ..rotateX(rxDeg * math.pi / 180)
