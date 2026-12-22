@@ -23,8 +23,9 @@ class _HoldableFlagBundle extends CachingAssetBundle {
 }
 
 Widget _flagHarness({
-  required String countryCode,
+  String? countryCode,
   bool refreshing = false,
+  CountryFlagSignalState signalState = CountryFlagSignalState.none,
   AssetBundle? bundle,
 }) {
   final child = TestApp(
@@ -33,6 +34,7 @@ Widget _flagHarness({
         countryCode: countryCode,
         size: 40,
         refreshing: refreshing,
+        signalState: signalState,
         fallback: const SizedBox(key: ValueKey('fallback')),
         placeholder: const LocalCountryFlagPlaceholder(size: 40),
       ),
@@ -115,4 +117,75 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'signal failed retries, shakes on repeat failure, then flips to flag',
+    (tester) async {
+      await tester.pumpWidget(
+        _flagHarness(signalState: CountryFlagSignalState.failed),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ClipRSuperellipse), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await tester.pumpWidget(
+        _flagHarness(
+          signalState: CountryFlagSignalState.probing,
+          refreshing: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+
+      await tester.pumpWidget(
+        _flagHarness(signalState: CountryFlagSignalState.failed),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await tester.pumpWidget(
+        _flagHarness(
+          signalState: CountryFlagSignalState.probing,
+          refreshing: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pumpWidget(_flagHarness(countryCode: 'JP'));
+      await tester.runAsync(() => Future<void>.delayed(_loadWait));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('JP'), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'reduced motion keeps signal probing and failure transitions static',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
+      await tester.pumpWidget(
+        _flagHarness(
+          signalState: CountryFlagSignalState.probing,
+          refreshing: true,
+        ),
+      );
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await tester.pumpWidget(
+        _flagHarness(signalState: CountryFlagSignalState.failed),
+      );
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

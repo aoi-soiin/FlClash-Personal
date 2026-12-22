@@ -9,6 +9,7 @@ import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/local_country_flag.dart';
 import 'package:fl_clash/widgets/outbound_info_reveal.dart';
+import 'package:fl_clash/widgets/outbound_probing_indicator.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,6 +62,10 @@ class OutboundExitRow extends StatelessWidget {
     required this.badgeSize,
     required this.ipStyle,
     required this.large,
+    this.ipProbing = false,
+    this.retainedInfo,
+    this.retainedQuality,
+    this.revealDelay = Duration.zero,
   });
 
   final IpInfo? info;
@@ -74,6 +79,10 @@ class OutboundExitRow extends StatelessWidget {
   final double badgeSize;
   final AppTextStyle ipStyle;
   final bool large;
+  final bool ipProbing;
+  final IpInfo? retainedInfo;
+  final IpQuality? retainedQuality;
+  final Duration revealDelay;
 
   @override
   Widget build(BuildContext context) {
@@ -83,30 +92,49 @@ class OutboundExitRow extends StatelessWidget {
       ipStyle,
       color: active ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
     ).copyWith(letterSpacing: 0);
+    final ipHeight = ipStyle.leading * DashboardDensityScope.scaleOf(context);
     final info = this.info;
+    final displayInfo = info ?? (failed ? null : retainedInfo);
     final appLocalizations = context.appLocalizations;
-    final Widget ip = info != null
-        ? Tooltip(
-            message: appLocalizations.details(appLocalizations.outboundIp),
-            child: FocusRing(
-              shape: AppShape.xs,
-              standsOff: true,
-              child: PressRegion(
-                onTap: () => showIpQualitySheet(context, ip: info.ip),
+    final (Widget ip, Object ipIdentity) = info != null
+        ? (
+            Tooltip(
+              message: appLocalizations.details(appLocalizations.outboundIp),
+              child: FocusRing(
                 shape: AppShape.xs,
-                overlay: PressRegion.focusOverlay,
-                child: _IpText(ip: info.ip, style: style),
+                standsOff: true,
+                child: PressRegion(
+                  onTap: () => showIpQualitySheet(context, ip: info.ip),
+                  shape: AppShape.xs,
+                  overlay: PressRegion.focusOverlay,
+                  child: OutboundGhostScan(
+                    active: ipProbing,
+                    child: _IpText(ip: info.ip, style: style),
+                  ),
+                ),
               ),
             ),
+            'ip:${info.ip}',
           )
         : failed
-        ? Text(
-            appLocalizations.serviceFailed,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(color: colorScheme.error),
+        ? (
+            Text(
+              appLocalizations.serviceFailed,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(color: colorScheme.error),
+            ),
+            'failed',
           )
-        : SkeletonText(width: 140, style: style);
+        : displayInfo != null
+        ? (
+            OutboundGhostScan(
+              active: true,
+              child: _IpText(ip: displayInfo.ip, style: style),
+            ),
+            'ip:${displayInfo.ip}',
+          )
+        : (OutboundSignalDots(height: ipHeight), 'probing');
     return Row(
       spacing: 12,
       children: [
@@ -115,6 +143,7 @@ class OutboundExitRow extends StatelessWidget {
           size: badgeSize,
           active: active,
           checking: checking,
+          failed: failed,
           onRefresh: onRefresh,
         ),
         Expanded(
@@ -122,46 +151,44 @@ class OutboundExitRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                height:
-                    ipStyle.leading * DashboardDensityScope.scaleOf(context),
+                height: ipHeight,
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: OutboundInfoReveal(
-                    identity: info?.ip ?? (failed ? 'failed' : 'loading'),
+                    identity: ipIdentity,
+                    delay: info != null ? revealDelay : Duration.zero,
                     enabled: _androidDashboard,
                     child: ip,
                   ),
                 ),
               ),
               const SizedBox(height: _ipChipGap),
-              OutboundInfoReveal(
-                identity: (
-                  quality?.ip,
-                  quality?.type,
-                  quality?.level,
-                  quality == null && loading,
-                  failed,
-                ),
-                enabled: _androidDashboard,
-                child: failed
-                    ? SizedBox(
-                        height: _chipHeight(large),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            appLocalizations.tapIconToRetry,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: DashboardText.label(context),
-                          ),
-                        ),
-                      )
-                    : _IpChips(
-                        quality: quality,
-                        loading: loading,
-                        large: large,
+              if (failed)
+                OutboundInfoReveal(
+                  identity: 'failed-hint',
+                  enabled: _androidDashboard,
+                  child: SizedBox(
+                    height: _chipHeight(large),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        appLocalizations.tapIconToRetry,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DashboardText.label(context),
                       ),
-              ),
+                    ),
+                  ),
+                )
+              else
+                _IpChips(
+                  quality: quality,
+                  retainedQuality: retainedQuality,
+                  loading: loading,
+                  ipProbing: ipProbing,
+                  revealDelay: revealDelay,
+                  large: large,
+                ),
             ],
           ),
         ),
@@ -190,27 +217,43 @@ double _chipHeight(bool large) => large ? 28 : 24;
 class _IpChips extends StatelessWidget {
   const _IpChips({
     required this.quality,
+    required this.retainedQuality,
     required this.loading,
+    required this.ipProbing,
+    required this.revealDelay,
     required this.large,
   });
 
   final IpQuality? quality;
+  final IpQuality? retainedQuality;
   final bool loading;
+  final bool ipProbing;
+  final Duration revealDelay;
   final bool large;
 
   @override
   Widget build(BuildContext context) {
     final height = _chipHeight(large);
-    return SizedBox(
-      height: height,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
+    final shown = quality ?? (loading ? retainedQuality : null);
+    final ghost = quality != null
+        ? ipProbing
+        : (loading && retainedQuality != null);
+    final baseDelay = revealDelay > Duration.zero
+        ? revealDelay + const Duration(milliseconds: 65)
+        : Duration.zero;
+    final Widget content = switch (shown) {
+      final quality? => OutboundGhostScan(
+        active: ghost,
+        dim: true,
         child: Row(
           spacing: 6,
-          children: switch (quality) {
-            final quality? => [
-              Semantics(
+          children: [
+            OutboundInfoReveal(
+              identity: ('type', quality.ip, quality.type),
+              delay: baseDelay,
+              style: OutboundRevealStyle.chip,
+              enabled: _androidDashboard,
+              child: Semantics(
                 label: quality.type.label(context),
                 excludeSemantics: true,
                 child: DashboardChip(
@@ -218,21 +261,39 @@ class _IpChips extends StatelessWidget {
                   large: large,
                 ),
               ),
-              if (quality.level case final level?)
-                _QualityChip(level: level, large: large),
-            ],
-            null when loading => [
-              for (var i = 0; i < 2; i++)
-                SkeletonPill(width: 48, height: height),
-            ],
-            null => [
-              DashboardChip(
-                label: context.appLocalizations.ipTypeUnknown,
-                large: large,
+            ),
+            if (quality.level case final level?)
+              OutboundInfoReveal(
+                identity: ('level', quality.ip, level),
+                delay: baseDelay + const Duration(milliseconds: 65),
+                style: OutboundRevealStyle.chip,
+                enabled: _androidDashboard,
+                child: _QualityChip(level: level, large: large),
               ),
-            ],
-          },
+          ],
         ),
+      ),
+      null when loading => OutboundInfoReveal(
+        identity: 'chips-probing',
+        enabled: _androidDashboard,
+        child: OutboundProbingChips(height: height),
+      ),
+      null => OutboundInfoReveal(
+        identity: 'chips-unknown',
+        style: OutboundRevealStyle.chip,
+        enabled: _androidDashboard,
+        child: DashboardChip(
+          label: context.appLocalizations.ipTypeUnknown,
+          large: large,
+        ),
+      ),
+    };
+    return SizedBox(
+      height: height,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: content,
       ),
     );
   }
@@ -268,6 +329,7 @@ class _CountryBadge extends StatefulWidget {
     required this.size,
     required this.active,
     required this.checking,
+    required this.failed,
     required this.onRefresh,
   });
 
@@ -275,6 +337,7 @@ class _CountryBadge extends StatefulWidget {
   final double size;
   final bool active;
   final bool checking;
+  final bool failed;
   final VoidCallback onRefresh;
 
   @override
@@ -295,14 +358,20 @@ class _CountryBadgeState extends State<_CountryBadge> {
   @override
   void initState() {
     super.initState();
-    if (widget.flag case CountryFlag(:final code)) {
-      _shownCode = _knownCode(code);
+    if (!widget.failed) {
+      if (widget.flag case CountryFlag(:final code)) {
+        _shownCode = _knownCode(code);
+      }
     }
   }
 
   @override
   void didUpdateWidget(_CountryBadge oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.failed) {
+      _shownCode = null;
+      return;
+    }
     switch (widget.flag) {
       case CountryFlag(:final code):
         _shownCode = _knownCode(code);
@@ -330,6 +399,35 @@ class _CountryBadgeState extends State<_CountryBadge> {
     final tooltip = context.appLocalizations.retry;
     final unknown = _UnknownCountry(size: size, color: foreground);
     final placeholder = LocalCountryFlagPlaceholder(size: size);
+    final Widget visual;
+    if (widget.failed) {
+      visual = LocalCountryFlag(
+        countryCode: null,
+        size: size,
+        signalState: CountryFlagSignalState.failed,
+        fallback: unknown,
+        placeholder: placeholder,
+      );
+    } else if (flag is UnknownFlag) {
+      visual = unknown;
+    } else if (flag is AwaitedFlag && activeCode == null) {
+      visual = LocalCountryFlag(
+        countryCode: null,
+        size: size,
+        refreshing: true,
+        signalState: CountryFlagSignalState.probing,
+        fallback: unknown,
+        placeholder: placeholder,
+      );
+    } else {
+      visual = LocalCountryFlag(
+        countryCode: activeCode,
+        size: size,
+        refreshing: widget.checking || flag is AwaitedFlag,
+        fallback: unknown,
+        placeholder: placeholder,
+      );
+    }
     return Tooltip(
       message: tooltip,
       child: Semantics(
@@ -352,17 +450,7 @@ class _CountryBadgeState extends State<_CountryBadge> {
                   side: _focused ? focusRingSide(colorScheme) : BorderSide.none,
                 ),
               ),
-              child: switch (flag) {
-                UnknownFlag() => unknown,
-                AwaitedFlag() when activeCode == null => placeholder,
-                _ => LocalCountryFlag(
-                  countryCode: activeCode,
-                  size: size,
-                  refreshing: widget.checking || flag is AwaitedFlag,
-                  fallback: unknown,
-                  placeholder: placeholder,
-                ),
-              },
+              child: visual,
             ),
           ),
         ),

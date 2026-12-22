@@ -7,7 +7,9 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/widgets/local_country_flag.dart';
 import 'package:fl_clash/widgets/outbound_info_reveal.dart';
+import 'package:fl_clash/widgets/outbound_probing_indicator.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +43,9 @@ class ExitStatusContent extends ConsumerStatefulWidget {
 
 class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
   late final OutboundIpProbe _probe;
+  IpInfo? _lastInfo;
+  IpQuality? _lastQuality;
+  String? _lastKnownCountry;
 
   @override
   void initState() {
@@ -61,6 +66,14 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
     }
   }
 
+  String? _canonicalFlag(String? raw) {
+    if (raw == null) return null;
+    final normalized = raw.trim().toUpperCase();
+    if (normalized.isEmpty) return null;
+    final canonical = normalized == 'UK' ? 'GB' : normalized;
+    return localCountryFlags.containsKey(canonical) ? canonical : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final entry = ref.watch(
@@ -70,6 +83,7 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
     final phase = entry.phase;
     final failed = phase == ProbePhase.failed && ipInfo == null;
     final awaitingExit = ipInfo == null && !failed;
+    final ipProbing = phase == ProbePhase.probing;
     final qualityState = ipInfo == null
         ? null
         : ref.watch(ipQualityProvider(ipInfo.ip));
@@ -77,11 +91,28 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
     final qualityLoading =
         qualityState != null && quality == null && qualityState.isLoading;
     final countryCode = ipInfo?.countryCode ?? '';
+    var countryFlipped = false;
+    if (failed) {
+      _lastInfo = null;
+      _lastQuality = null;
+      _lastKnownCountry = null;
+    } else if (ipInfo != null) {
+      if (_lastInfo?.ip != ipInfo.ip) {
+        _lastQuality = quality;
+      } else if (quality != null) {
+        _lastQuality = quality;
+      }
+      _lastInfo = ipInfo;
+      final nextCountry = _canonicalFlag(ipInfo.countryCode);
+      countryFlipped = nextCountry != null && nextCountry != _lastKnownCountry;
+      _lastKnownCountry = nextCountry;
+    }
     return _ExitColumn(
       header: widget.header,
       running: widget.running,
       suspended: widget.suspended,
       info: ipInfo,
+      retainedInfo: awaitingExit ? _lastInfo : null,
       flag: countryCode.isNotEmpty
           ? CountryFlag(countryCode)
           : awaitingExit
@@ -89,8 +120,13 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
           : const UnknownFlag(),
       failed: failed,
       loading: awaitingExit || qualityLoading,
-      checking: phase == ProbePhase.probing || qualityLoading,
+      checking: ipProbing || qualityLoading,
+      ipProbing: ipProbing,
       quality: quality,
+      retainedQuality: awaitingExit ? _lastQuality : null,
+      revealDelay: countryFlipped
+          ? const Duration(milliseconds: 80)
+          : Duration.zero,
       onRefresh: () => _refresh(ipInfo?.ip),
     );
   }
@@ -142,6 +178,10 @@ class _ExitColumn extends StatelessWidget {
     required this.checking,
     required this.quality,
     required this.onRefresh,
+    this.ipProbing = false,
+    this.retainedInfo,
+    this.retainedQuality,
+    this.revealDelay = Duration.zero,
   });
 
   final Widget header;
@@ -154,6 +194,10 @@ class _ExitColumn extends StatelessWidget {
   final bool checking;
   final IpQuality? quality;
   final VoidCallback onRefresh;
+  final bool ipProbing;
+  final IpInfo? retainedInfo;
+  final IpQuality? retainedQuality;
+  final Duration revealDelay;
 
   @override
   Widget build(BuildContext context) {
@@ -168,12 +212,16 @@ class _ExitColumn extends StatelessWidget {
           SizedBox(height: metrics.heroTop),
           OutboundExitRow(
             info: info,
+            retainedInfo: retainedInfo,
             flag: flag,
             failed: failed,
             loading: loading,
             checking: checking,
+            ipProbing: ipProbing,
             onRefresh: onRefresh,
             quality: quality,
+            retainedQuality: retainedQuality,
+            revealDelay: revealDelay,
             active: running,
             badgeSize: metrics.badgeSize,
             ipStyle: metrics.ip,
@@ -182,7 +230,10 @@ class _ExitColumn extends StatelessWidget {
           if (density.isDesktop) const Spacer() else const SizedBox(height: 16),
           _Cells(
             quality: quality,
+            retainedQuality: retainedQuality,
             loading: loading,
+            ipProbing: ipProbing,
+            revealDelay: revealDelay,
             active: running && !suspended,
             gap: metrics.cellGap,
           ),
@@ -192,27 +243,46 @@ class _ExitColumn extends StatelessWidget {
   }
 }
 
+String? _organizationOf(IpQuality? quality) => switch (quality) {
+  IpQuality(organization: final name?) when name.isNotEmpty => name,
+  IpQuality(asn: final asn?) => 'AS$asn',
+  _ => null,
+};
+
 class _Cells extends StatelessWidget {
   const _Cells({
     required this.quality,
+    required this.retainedQuality,
     required this.loading,
+    required this.ipProbing,
+    required this.revealDelay,
     required this.active,
     required this.gap,
   });
 
   final IpQuality? quality;
+  final IpQuality? retainedQuality;
   final bool loading;
+  final bool ipProbing;
+  final Duration revealDelay;
   final bool active;
   final double gap;
 
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final organization = switch (quality) {
-      IpQuality(organization: final name?) when name.isNotEmpty => name,
-      IpQuality(asn: final asn?) => 'AS$asn',
-      _ => null,
-    };
+    final organization = _organizationOf(quality);
+    final retainedOrg = organization == null && loading
+        ? _organizationOf(retainedQuality)
+        : null;
+    final displayOrg = organization ?? retainedOrg;
+    final orgGhost = organization != null ? ipProbing : retainedOrg != null;
+    final orgDelay = revealDelay > Duration.zero
+        ? revealDelay + const Duration(milliseconds: 90)
+        : Duration.zero;
+    final orgHeight =
+        AppTextStyle.subheadline.leading *
+        DashboardDensityScope.scaleOf(context);
     return Row(
       spacing: gap,
       children: [
@@ -224,12 +294,20 @@ class _Cells extends StatelessWidget {
           child: _Cell(
             label: appLocalizations.ipOrganization,
             value: OutboundInfoReveal(
-              identity: (organization, loading),
-              enabled: _androidDashboard,
-              child: organization != null
-                  ? _CellText(organization)
+              identity: displayOrg != null
+                  ? 'org:$displayOrg'
                   : loading
-                  ? SkeletonText(width: 96, style: _cellStyle(context))
+                  ? 'org-probing'
+                  : 'org-empty',
+              delay: organization != null ? orgDelay : Duration.zero,
+              enabled: _androidDashboard,
+              child: displayOrg != null
+                  ? OutboundGhostScan(
+                      active: orgGhost,
+                      child: _CellText(displayOrg),
+                    )
+                  : loading
+                  ? OutboundSignalDots(height: orgHeight, segmented: false)
                   : const _Placeholder(),
             ),
           ),

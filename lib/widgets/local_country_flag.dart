@@ -3,11 +3,14 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/widgets/outbound_info_reveal.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 import 'package:vector_graphics/vector_graphics.dart';
 
 part 'local_country_flag_motion.dart';
+
+enum CountryFlagSignalState { none, probing, failed }
 
 const _flagHeightFraction = 0.68;
 const _flagCorner = 3.0;
@@ -316,6 +319,7 @@ class LocalCountryFlag extends StatefulWidget {
     required this.fallback,
     this.placeholder,
     this.refreshing = false,
+    this.signalState = CountryFlagSignalState.none,
   });
 
   final String? countryCode;
@@ -323,6 +327,7 @@ class LocalCountryFlag extends StatefulWidget {
   final Widget fallback;
   final Widget? placeholder;
   final bool refreshing;
+  final CountryFlagSignalState signalState;
 
   @override
   State<LocalCountryFlag> createState() => _LocalCountryFlagState();
@@ -334,6 +339,7 @@ class _LocalCountryFlagState extends State<LocalCountryFlag> {
   ImageStream? _imageStream;
   ImageStreamListener? _imageListener;
   _LoadedFlag? _loaded;
+  _SignalCardFace? _stickySignalFace;
   String? _requestedPath;
   var _generation = 0;
   var _failed = false;
@@ -344,7 +350,22 @@ class _LocalCountryFlagState extends State<LocalCountryFlag> {
     return code == 'UK' ? 'GB' : code;
   }
 
-  LocalFlagAsset? get _targetAsset => localCountryFlags[_normalizedCode];
+  LocalFlagAsset? get _targetAsset =>
+      widget.signalState == CountryFlagSignalState.none
+      ? localCountryFlags[_normalizedCode]
+      : null;
+
+  _SignalCardFace? get _activeSignalFace => switch (widget.signalState) {
+    CountryFlagSignalState.probing => const _SignalCardFace(probing: true),
+    CountryFlagSignalState.failed => const _SignalCardFace(probing: false),
+    CountryFlagSignalState.none => null,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _stickySignalFace = _activeSignalFace;
+  }
 
   @override
   void didChangeDependencies() {
@@ -362,7 +383,12 @@ class _LocalCountryFlagState extends State<LocalCountryFlag> {
   @override
   void didUpdateWidget(LocalCountryFlag oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.countryCode != widget.countryCode) {
+    final signal = _activeSignalFace;
+    if (signal != null) {
+      _stickySignalFace = signal;
+    }
+    if (oldWidget.countryCode != widget.countryCode ||
+        oldWidget.signalState != widget.signalState) {
       _syncTarget();
     }
   }
@@ -373,9 +399,7 @@ class _LocalCountryFlagState extends State<LocalCountryFlag> {
     _clearImageListener();
     final current = _loaded;
     _loaded = null;
-    if (current != null) {
-      current.dispose();
-    }
+    current?.dispose();
     super.dispose();
   }
 
@@ -401,7 +425,10 @@ class _LocalCountryFlagState extends State<LocalCountryFlag> {
       final previous = _loaded;
       _loaded = null;
       _failed = false;
-      if (previous != null) _retireFlag(previous);
+      if (widget.signalState == CountryFlagSignalState.none) {
+        _stickySignalFace = null;
+        if (previous != null) _retireFlag(previous);
+      }
       return;
     }
     if (!force && _requestedPath == asset.path && !_failed) {
@@ -441,11 +468,15 @@ class _LocalCountryFlagState extends State<LocalCountryFlag> {
         return;
       }
       setState(() {
+        _stickySignalFace = null;
         _loaded = _LoadedFlag(code: code, asset: asset, picture: picture);
       });
     } catch (_) {
       if (!mounted || gen != _generation) return;
-      setState(() => _failed = true);
+      setState(() {
+        _stickySignalFace = null;
+        _failed = true;
+      });
     }
   }
 
@@ -466,18 +497,26 @@ class _LocalCountryFlagState extends State<LocalCountryFlag> {
         _clearImageListener();
         final next = _LoadedFlag(code: code, asset: asset, image: imageInfo);
         if (synchronousCall && _syncing) {
+          _stickySignalFace = null;
           _loaded = next;
         } else {
-          setState(() => _loaded = next);
+          setState(() {
+            _stickySignalFace = null;
+            _loaded = next;
+          });
         }
       },
       onError: (_, _) {
         if (!mounted || gen != _generation) return;
         _clearImageListener();
         if (_syncing) {
+          _stickySignalFace = null;
           _failed = true;
         } else {
-          setState(() => _failed = true);
+          setState(() {
+            _stickySignalFace = null;
+            _failed = true;
+          });
         }
       },
     );
@@ -488,21 +527,29 @@ class _LocalCountryFlagState extends State<LocalCountryFlag> {
 
   @override
   Widget build(BuildContext context) {
-    if (_targetAsset == null) {
+    final signalFace = _activeSignalFace;
+    final _FlagStageFace? stageFace;
+    if (signalFace != null) {
+      stageFace = signalFace;
+    } else if (_targetAsset == null) {
       return widget.fallback;
-    }
-    final loaded = _loaded;
-    if (loaded == null) {
-      return _failed
-          ? widget.fallback
-          : (widget.placeholder ?? widget.fallback);
+    } else if (_loaded case final loaded?) {
+      stageFace = loaded;
+    } else if (_failed) {
+      return widget.fallback;
+    } else if (_stickySignalFace case final held?) {
+      stageFace = held;
+    } else {
+      return widget.placeholder ?? widget.fallback;
     }
     return OutboundInfoReveal(
       identity: 'flag-mounted',
       child: _FlagMagneticStage(
-        current: loaded,
+        current: stageFace,
         size: widget.size,
-        refreshing: widget.refreshing,
+        refreshing:
+            widget.refreshing ||
+            (stageFace is _SignalCardFace && stageFace.probing),
         onRetire: _retireFlag,
       ),
     );

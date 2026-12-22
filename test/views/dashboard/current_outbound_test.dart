@@ -18,6 +18,7 @@ import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/status_card.dart';
 import 'package:fl_clash/views/dashboard/widgets/su_access_glow.dart';
 import 'package:fl_clash/widgets/local_country_flag.dart';
+import 'package:fl_clash/widgets/outbound_probing_indicator.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -532,9 +533,9 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(SkeletonPill), findsNWidgets(3));
+      expect(find.byType(OutboundProbingChips), findsOneWidget);
       expect(find.text('Organization'), findsOneWidget);
-      expect(find.byType(SkeletonText), findsOneWidget);
+      expect(find.byType(OutboundSignalDots), findsOneWidget);
       expect(tester.widget<PressRegion>(_badge()).onTap, isNull);
       expect(tester.widget<LocalCountryFlag>(_flag('GB')).refreshing, isTrue);
       final flagSize = tester.getSize(_flag('GB'));
@@ -542,8 +543,8 @@ void main() {
       quality.complete(_residential);
       await tester.pumpAndSettle();
 
-      expect(find.byType(SkeletonPill), findsNothing);
-      expect(find.byType(SkeletonText), findsNothing);
+      expect(find.byType(OutboundProbingChips), findsNothing);
+      expect(find.byType(OutboundSignalDots), findsNothing);
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Good'), findsOneWidget);
       expect(find.text('Example Broadband'), findsOneWidget);
@@ -668,11 +669,13 @@ void main() {
       );
       await tester.pump();
 
-      expect(_badgePlaceholder(), findsOneWidget);
-      expect(
+      final badgeFlag = tester.widget<LocalCountryFlag>(
         find.descendant(of: _badge(), matching: find.byType(LocalCountryFlag)),
-        findsNothing,
       );
+      expect(badgeFlag.signalState, CountryFlagSignalState.probing);
+      expect(badgeFlag.refreshing, isTrue);
+      expect(find.byType(OutboundSignalDots), findsNWidgets(2));
+      expect(find.byType(OutboundProbingChips), findsOneWidget);
     });
 
     testWidgets(
@@ -879,14 +882,59 @@ void main() {
       await startProxy(tester);
       expect(phaseOf(tester), ProbePhase.probing);
       expect(find.text('Check failed'), findsNothing);
-      expect(find.byType(SkeletonText), findsNWidgets(2));
+      expect(
+        tester
+            .widgetList<OutboundGhostScan>(find.byType(OutboundGhostScan))
+            .where((scan) => scan.active),
+        hasLength(3),
+      );
 
       failing = false;
       await tester.pump(probeConfirmDelay);
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.text(_ip), findsOneWidget);
-      expect(find.byType(SkeletonText), findsNothing);
+      expect(
+        tester
+            .widgetList<OutboundGhostScan>(find.byType(OutboundGhostScan))
+            .where((scan) => scan.active),
+        isEmpty,
+      );
+    });
+
+    testWidgets('shows signal card on failure and recovers into arrived flag', (
+      tester,
+    ) async {
+      final mocks = coreMocks();
+      var failing = true;
+      _whenProbed(mocks.api).thenAnswer((invocation) async {
+        final proxyName = invocation.positionalArguments.first as String;
+        if (proxyName != directOutbound && failing) {
+          throw TimeoutException('no answer');
+        }
+        return _address();
+      });
+      await tester.pumpWidget(_probingApp(mocks.controller));
+      await tester.pump();
+      await tester.pump(commonDuration);
+
+      await startProxy(tester);
+      await tester.pump(probeConfirmDelay);
+      await tester.pumpAndSettle();
+
+      final failedFlag = tester.widget<LocalCountryFlag>(
+        find.descendant(of: _badge(), matching: find.byType(LocalCountryFlag)),
+      );
+      expect(failedFlag.signalState, CountryFlagSignalState.failed);
+
+      failing = false;
+      await tester.tap(find.byTooltip('Retry'));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(_flag('GB'), findsOneWidget);
+      expect(find.text(_ip), findsOneWidget);
+      expect(find.text('Check failed'), findsNothing);
     });
 
     testWidgets('that fails twice is shown, then asked again behind it', (
