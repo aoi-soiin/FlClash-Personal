@@ -127,12 +127,16 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
   Future<void> _showDetails(RoutingDetailView details) async {
     if (_detailsOpen) return;
     _detailsOpen = true;
+    if (_showGlobe && mounted) setState(() {});
     restartPolling();
     try {
       await showSheet<void>(context: context, builder: (_) => details);
     } finally {
       _detailsOpen = false;
-      if (mounted) restartPolling();
+      if (mounted) {
+        if (_showGlobe) setState(() {});
+        restartPolling();
+      }
     }
   }
 
@@ -213,6 +217,12 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
     }
   }
 
+  bool _canAnimateGlobe() =>
+      _visible &&
+      !_detailsOpen &&
+      ref.watch(isStartProvider) &&
+      !ref.watch(servicePausedProvider);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.appLocalizations;
@@ -273,6 +283,7 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
         : ip(metadata?.destinationIP);
     return ViewportVisibility(
       onChanged: (visible) {
+        final changed = _visible != visible;
         _visible = visible;
         if (visible && _geography == null) {
           RoutingGeography.load()
@@ -281,6 +292,7 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
               })
               .catchError((Object _) {});
         }
+        if (changed && _showGlobe && mounted) setState(() {});
         restartPolling();
       },
       child: RoutingCardBody(
@@ -289,6 +301,7 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
         title: l10n.routeBoard,
         obscureInfo: hideRouteInfo,
         globe: _showGlobe,
+        animateMap: _canAnimateGlobe(),
         mapAction: DashboardIconButton(
           glyph: _showGlobe ? AppGlyphs.flatRouteMap : AppGlyphs.proxies,
           tooltip: _showGlobe ? l10n.routeMapFlat : l10n.routeMapGlobe,

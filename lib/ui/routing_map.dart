@@ -1,10 +1,25 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 part 'routing_globe.dart';
+part 'routing_globe_painter.dart';
+
+(Color, Color, Color) routingGlobeStopColors(ColorScheme colors) {
+  final dark = colors.brightness == Brightness.dark;
+  final origin = dark ? const Color(0xff2dd4a0) : const Color(0xff0d9488);
+  final via = colors.primary;
+  final target = Color.lerp(
+    colors.primary,
+    dark ? const Color(0xffffffff) : const Color(0xff000000),
+    dark ? 0.28 : 0.12,
+  )!;
+  return (origin, via, target);
+}
 
 class RouteMapPoint {
   const RouteMapPoint(this.longitude, this.latitude);
@@ -29,6 +44,8 @@ class RoutingMap extends StatelessWidget {
     this.height = 134,
     this.globe = false,
     this.interactiveGlobe = false,
+    this.horizonGlobe = false,
+    this.animate = true,
   });
 
   final List<List<Offset>> land;
@@ -36,6 +53,8 @@ class RoutingMap extends StatelessWidget {
   final double height;
   final bool globe;
   final bool interactiveGlobe;
+  final bool horizonGlobe;
+  final bool animate;
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
@@ -47,6 +66,8 @@ class RoutingMap extends StatelessWidget {
               land: land,
               stops: stops,
               interactive: interactiveGlobe,
+              horizon: horizonGlobe,
+              animate: animate,
             )
           : CustomPaint(
               painter: _MapPainter(land, stops, Theme.of(context).colorScheme),

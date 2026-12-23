@@ -24,6 +24,7 @@ class RoutingCardBody extends StatelessWidget {
     this.privacyAction,
     this.mapAction,
     this.globe = false,
+    this.animateMap = true,
     required this.onTap,
   });
 
@@ -40,11 +41,14 @@ class RoutingCardBody extends StatelessWidget {
   final Widget? privacyAction;
   final Widget? mapAction;
   final bool globe;
+  final bool animateMap;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final subtle = Theme.of(context).colorScheme.onSurfaceVariant;
+    final colors = Theme.of(context).colorScheme;
+    final subtle = colors.onSurfaceVariant;
+    final (originColor, viaColor, targetColor) = routingGlobeStopColors(colors);
     return DashboardCard(
       onTap: onTap,
       child: Column(
@@ -70,21 +74,38 @@ class RoutingCardBody extends StatelessWidget {
                 land: land,
                 stops: stops,
                 globe: globe,
+                horizonGlobe: true,
+                animate: animateMap,
                 height: height,
               ),
             ),
           ),
+          const SizedBox(height: 4),
           Row(
             children: [
               Expanded(
-                child: _StopLabel(fromLabel, obscureInfo ? '*****' : from),
+                child: _StopLabel(
+                  fromLabel,
+                  obscureInfo ? '*****' : from,
+                  dotColor: globe ? originColor : null,
+                ),
               ),
               GlyphIcon(AppGlyphs.chevronForward, size: 12, color: subtle),
               Expanded(
-                child: _StopLabel(viaLabel, obscureInfo ? '*****' : via),
+                child: _StopLabel(
+                  viaLabel,
+                  obscureInfo ? '*****' : via,
+                  dotColor: globe ? viaColor : null,
+                ),
               ),
               GlyphIcon(AppGlyphs.chevronForward, size: 12, color: subtle),
-              Expanded(child: _StopLabel(toLabel, obscureInfo ? '*****' : to)),
+              Expanded(
+                child: _StopLabel(
+                  toLabel,
+                  obscureInfo ? '*****' : to,
+                  dotColor: globe ? targetColor : null,
+                ),
+              ),
             ],
           ),
         ],
@@ -94,27 +115,52 @@ class RoutingCardBody extends StatelessWidget {
 }
 
 class _StopLabel extends StatelessWidget {
-  const _StopLabel(this.role, this.place);
+  const _StopLabel(this.role, this.place, {this.dotColor});
   final String role;
   final String place;
+  final Color? dotColor;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        role,
-        style: AppTextStyle.caption2
-            .of(context)
-            .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ),
-      const SizedBox(height: 3),
-      Text(
-        place,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTextStyle.footnote.of(context),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final color = dotColor;
+    final roleStyle = AppTextStyle.caption2
+        .of(context)
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (color == null)
+          Text(role, style: roleStyle)
+        else
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: color,
+                  shape: AppShape.circle,
+                ),
+                child: const SizedBox.square(dimension: 6),
+              ),
+              Flexible(
+                child: Text(
+                  role,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: roleStyle,
+                ),
+              ),
+            ],
+          ),
+        const SizedBox(height: 3),
+        Text(
+          place,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyle.footnote.of(context),
+        ),
+      ],
+    );
+  }
 }

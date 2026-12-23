@@ -49,8 +49,9 @@ TrackerInfo sample() => TrackerInfo(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  late RoutingGeography geography;
   setUpAll(() async {
-    await RoutingGeography.load();
+    geography = await RoutingGeography.load();
   });
 
   testWidgets(
@@ -274,6 +275,7 @@ void main() {
       );
       expect(shownDetailMap.globe, isTrue);
       expect(shownDetailMap.interactiveGlobe, isTrue);
+      expect(shownDetailMap.horizonGlobe, isFalse);
       expect(shownDetailMap.height, 228);
       Navigator.of(tester.element(find.byType(RoutingDetailView))).pop();
       await tester.pump();
@@ -351,4 +353,119 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
   });
+
+  testWidgets(
+    'horizon card globe and interactive 360 detail globe handle theme, pan inertia, double-tap, rapid switch and reduced motion',
+    (tester) async {
+      const routeA = <RouteMapPoint?>[
+        RouteMapPoint(114.1, 22.5),
+        RouteMapPoint(114.2, 22.3),
+        RouteMapPoint(-122.4, 37.8),
+      ];
+      const routeB = <RouteMapPoint?>[
+        RouteMapPoint(116.4, 39.9),
+        RouteMapPoint(103.8, 1.35),
+        RouteMapPoint(-0.1, 51.5),
+      ];
+      var stops = routeA;
+      var horizon = true;
+      var interactive = false;
+      var dark = false;
+      var disableAnimations = false;
+      late StateSetter update;
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (_, setState) {
+            update = setState;
+            return TestApp(
+              themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+              child: MediaQuery(
+                data: MediaQueryData(disableAnimations: disableAnimations),
+                child: SizedBox(
+                  width: 360,
+                  child: RoutingCardBody(
+                    land: geography.land,
+                    stops: stops,
+                    title: 'Route',
+                    from: '113.88.*',
+                    via: 'HK IPLC',
+                    to: 'github.com',
+                    globe: true,
+                    onTap: null,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final cardMap = tester.widget<RoutingMap>(find.byType(RoutingMap));
+      expect(cardMap.globe, isTrue);
+      expect(cardMap.horizonGlobe, isTrue);
+      expect(cardMap.interactiveGlobe, isFalse);
+
+      update(() {
+        stops = routeB;
+        dark = true;
+      });
+      await tester.pump(const Duration(milliseconds: 120));
+      update(() => stops = routeA);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (_, setState) {
+            update = setState;
+            return TestApp(
+              themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+              child: MediaQuery(
+                data: MediaQueryData(disableAnimations: disableAnimations),
+                child: Center(
+                  child: SizedBox(
+                    width: 300,
+                    height: 228,
+                    child: RoutingMap(
+                      land: geography.land,
+                      stops: stops,
+                      height: 228,
+                      globe: true,
+                      horizonGlobe: horizon,
+                      interactiveGlobe: interactive,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      update(() {
+        horizon = false;
+        interactive = true;
+      });
+      await tester.pump();
+      await tester.fling(find.byType(RoutingMap), const Offset(90, -35), 600);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      final center = tester.getCenter(find.byType(RoutingMap));
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+
+      update(() {
+        disableAnimations = true;
+        stops = routeB;
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

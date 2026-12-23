@@ -68,6 +68,7 @@ class RoutingDetailView extends ConsumerWidget {
               height: globe ? 228 : 170,
               globe: globe,
               interactiveGlobe: true,
+              horizonGlobe: false,
             ),
           ),
           Padding(
