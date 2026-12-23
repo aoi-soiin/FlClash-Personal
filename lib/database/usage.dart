@@ -71,6 +71,17 @@ class UsageSum {
   /// Rounded half up in integers, so a float error never decides a half.
   int get proxyPercent => total == 0 ? 0 : (proxy * 200 + total) ~/ (total * 2);
 
+  int get directPercent => total == 0 ? 0 : 100 - proxyPercent;
+
+  UsageSum focused(UsageTrafficFocus focus) => switch (focus) {
+    UsageTrafficFocus.all => this,
+    UsageTrafficFocus.proxy => UsageSum(proxyUp: proxyUp, proxyDown: proxyDown),
+    UsageTrafficFocus.direct => UsageSum(
+      directUp: directUp,
+      directDown: directDown,
+    ),
+  };
+
   UsageSum operator +(UsageSum other) => UsageSum(
     proxyUp: proxyUp + other.proxyUp,
     proxyDown: proxyDown + other.proxyDown,
@@ -95,6 +106,18 @@ class UsageSum {
 }
 
 enum UsageDimension { app, domain, host, node }
+
+enum UsageTrafficFocus {
+  all,
+  proxy,
+  direct;
+
+  bool? get directFilter => switch (this) {
+    UsageTrafficFocus.all => null,
+    UsageTrafficFocus.proxy => false,
+    UsageTrafficFocus.direct => true,
+  };
+}
 
 typedef UsageRank = ({String name, int up, int down, int direct});
 
@@ -272,11 +295,19 @@ class UsageDatabase extends _$UsageDatabase {
     );
   }
 
-  Future<int> nameCount(UsageDimension dimension, int from, int to) async {
+  Future<int> nameCount(
+    UsageDimension dimension,
+    int from,
+    int to, {
+    bool? direct,
+  }) async {
     final count = _nameOf(dimension).count(distinct: true);
     final query = selectOnly(usageRecords)
       ..addColumns([count])
       ..where(usageRecords.day.isBetweenValues(from, to));
+    if (direct != null) {
+      query.where(usageRecords.direct.equals(direct));
+    }
     return (await query.getSingle()).read(count)!;
   }
 
@@ -299,16 +330,17 @@ class UsageDatabase extends _$UsageDatabase {
     int to, {
     UsageItem? within,
     List<String> terms = const [],
+    bool? direct,
     int? limit,
   }) async {
     final name = _nameOf(dimension);
     final up = usageRecords.up.sum();
     final down = usageRecords.down.sum();
-    final direct = (usageRecords.up + usageRecords.down).sum(
+    final directBytes = (usageRecords.up + usageRecords.down).sum(
       filter: usageRecords.direct,
     );
     final query = selectOnly(usageRecords)
-      ..addColumns([name, up, down, direct])
+      ..addColumns([name, up, down, directBytes])
       ..where(usageRecords.day.isBetweenValues(from, to))
       ..groupBy([name])
       ..orderBy([
@@ -316,6 +348,9 @@ class UsageDatabase extends _$UsageDatabase {
         OrderingTerm.desc(usageRecords.up.sum() + usageRecords.down.sum()),
         OrderingTerm.asc(name),
       ]);
+    if (direct != null) {
+      query.where(usageRecords.direct.equals(direct));
+    }
     if (within != null) {
       query.where(_nameOf(within.dimension).equals(within.name));
     }
@@ -336,7 +371,7 @@ class UsageDatabase extends _$UsageDatabase {
           name: row.read(name)!,
           up: row.read(up)!,
           down: row.read(down)!,
-          direct: row.read(direct) ?? 0,
+          direct: row.read(directBytes) ?? 0,
         ),
     ];
   }

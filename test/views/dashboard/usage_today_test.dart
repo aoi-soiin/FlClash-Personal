@@ -130,9 +130,9 @@ void main() {
         expect(day.right, lessThan(week.left));
         expect(week.right, lessThan(month.left));
         for (final (position, period, caption) in [
-          (week.center, UsagePeriod.week, '\u672c\u5468\u603b\u6d41\u91cf'),
-          (month.center, UsagePeriod.month, '\u672c\u6708\u603b\u6d41\u91cf'),
-          (day.center, UsagePeriod.day, '\u4eca\u65e5\u603b\u6d41\u91cf'),
+          (week.center, UsagePeriod.week, '\u672c\u5468\u4ee3\u7406'),
+          (month.center, UsagePeriod.month, '\u672c\u6708\u4ee3\u7406'),
+          (day.center, UsagePeriod.day, '\u4eca\u65e5\u4ee3\u7406'),
         ]) {
           await tester.tapAt(position);
           await tester.pumpAndSettle();
@@ -195,6 +195,49 @@ void main() {
 
       await _close(tester);
     });
+
+    testWidgets(
+      'android layout A puts proxy first with total and direct below',
+      (tester) async {
+        final now = DateTime.now();
+        final noon = DateTime(now.year, now.month, now.day, 12);
+        await tester.runAsync(
+          () => usageDatabase.ingest(1, [
+            _sample(noon, up: 3 * 1024),
+            _sample(noon, direct: true, up: 1024),
+          ]),
+        );
+
+        await _pumpCard(tester, locale: const Locale('zh'));
+        await _until(tester, () => _shows(find.text('6 KB')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('\u4eca\u65e5\u4ee3\u7406'), findsOneWidget);
+        expect(find.text('4 KB'), findsOneWidget);
+        expect(find.text('\u603b\u8ba1'), findsOneWidget);
+        expect(find.text('6 KB'), findsOneWidget);
+        expect(find.text('\u76f4\u8fde'), findsOneWidget);
+        expect(find.text('2 KB'), findsOneWidget);
+        expect(find.text('67%'), findsOneWidget);
+        expect(find.text('\u4ee3\u7406'), findsOneWidget);
+
+        final proxyRect = tester.getRect(find.text('4 KB'));
+        final totalLabelRect = tester.getRect(find.text('\u603b\u8ba1'));
+        final directLabelRect = tester.getRect(find.text('\u76f4\u8fde'));
+        expect(totalLabelRect.top, greaterThan(proxyRect.bottom));
+        expect(totalLabelRect.right, lessThan(directLabelRect.left));
+
+        final dots = find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is ShapeDecoration &&
+              (widget.decoration as ShapeDecoration).shape == AppShape.circle,
+        );
+        expect(dots, findsNWidgets(2));
+
+        await _close(tester);
+      },
+    );
   }
 
   testWidgets('the card shows today alone and follows new writes', (

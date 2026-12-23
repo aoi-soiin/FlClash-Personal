@@ -357,9 +357,9 @@ class _ArcPeriodFigures extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
     final caption = switch (period) {
-      UsagePeriod.day => l.usageTodayTotal,
-      UsagePeriod.week => l.usageThisWeekTotal,
-      UsagePeriod.month => l.usageThisMonthTotal,
+      UsagePeriod.day => l.usageTodayProxy,
+      UsagePeriod.week => l.usageThisWeekProxy,
+      UsagePeriod.month => l.usageThisMonthProxy,
     };
     final labelStyle = DashboardText.label(context);
     final figureStyle = AppTextStyle.subheadline
@@ -379,18 +379,33 @@ class _ArcPeriodFigures extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 2,
                 children: [
-                  Text(
-                    caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: labelStyle,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: colorScheme.primary,
+                          shape: AppShape.circle,
+                        ),
+                        child: const SizedBox.square(dimension: 6),
+                      ),
+                      Flexible(
+                        child: Text(
+                          caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: labelStyle,
+                        ),
+                      ),
+                    ],
                   ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: RollingFigure(
-                      value: sum.total,
-                      label: dashboardTraffic(sum.total),
+                      value: sum.proxy,
+                      label: dashboardTraffic(sum.proxy),
                       style: DashboardText.figure(
                         context,
                         AppTextStyle.largeTitle,
@@ -411,9 +426,8 @@ class _ArcPeriodFigures extends StatelessWidget {
                   spacing: 24,
                   children: [
                     _ArcSplitItem(
-                      label: l.usageProxy,
-                      value: sum.proxy,
-                      color: colorScheme.primary,
+                      label: l.total,
+                      value: sum.total,
                       labelStyle: labelStyle,
                       figureStyle: figureStyle,
                     ),
@@ -489,35 +503,42 @@ class _ArcSplitItem extends StatelessWidget {
   const _ArcSplitItem({
     required this.label,
     required this.value,
-    required this.color,
+    this.color,
     required this.labelStyle,
     required this.figureStyle,
   });
 
   final String label;
   final int value;
-  final Color color;
+  final Color? color;
   final TextStyle labelStyle;
   final TextStyle figureStyle;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 2,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
-          children: [
-            DecoratedBox(
-              decoration: ShapeDecoration(color: color, shape: AppShape.circle),
-              child: const SizedBox.square(dimension: 6),
-            ),
-            Text(label, style: labelStyle),
-          ],
-        ),
+        if (color == null)
+          Text(label, style: labelStyle)
+        else
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: color,
+                  shape: AppShape.circle,
+                ),
+                child: const SizedBox.square(dimension: 6),
+              ),
+              Text(label, style: labelStyle),
+            ],
+          ),
         RollingFigure(
           value: value,
           label: dashboardTraffic(value),

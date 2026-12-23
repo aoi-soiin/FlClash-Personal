@@ -126,14 +126,14 @@ class _UsageBarsState extends State<UsageBars>
         for (final (index, bar) in widget.bars.indexed)
           Expanded(
             child: Semantics(
-              button: bar.total > 0,
+              button: bar.total > 0 || index == selected,
               selected: index == selected,
               label:
                   '${usageBarName(context, widget.range, index)}, '
                   '${dashboardTraffic(bar.total)}',
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: bar.total == 0
+                onTap: bar.total == 0 && index != selected
                     ? null
                     : () => onSelect(index == selected ? null : index),
                 child: const SizedBox.expand(),

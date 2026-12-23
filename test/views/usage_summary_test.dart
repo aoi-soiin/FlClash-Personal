@@ -6,6 +6,7 @@ import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/usage/usage.dart';
 import 'package:fl_clash/views/usage/usage_bars.dart';
 import 'package:fl_clash/views/usage/usage_summary.dart';
+import 'package:fl_clash/widgets/record.dart';
 import 'package:fl_clash/widgets/rolling_figure.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -306,5 +307,157 @@ void main() {
     expect(bars, hasLength(2));
     expect(bars.first.widthFactor, closeTo(1.0, 0.01));
     expect(bars.last.widthFactor, closeTo(0.6, 0.01));
+  });
+
+  testWidgets(
+    'tapping proxy and direct cards toggles focus across figures, bars and ring',
+    (tester) async {
+      final range = UsageRange(UsagePeriod.week, 0, DateTime(2024, 3, 14));
+      final bars = [
+        const UsageSum(
+          proxyUp: 1024,
+          proxyDown: 2 * 1024,
+          directUp: 2 * 1024,
+          directDown: 5 * 1024,
+        ),
+        const UsageSum(proxyUp: 1024, proxyDown: 2 * 1024),
+        for (var i = 2; i < range.barCount; i++) const UsageSum(),
+      ];
+      var focus = UsageTrafficFocus.all;
+
+      await tester.pumpWidget(
+        TestApp(
+          wrapInProviderScope: true,
+          child: StatefulBuilder(
+            builder: (context, setState) => SingleChildScrollView(
+              child: UsageSummary(
+                range: range,
+                bars: bars,
+                selected: null,
+                focus: focus,
+                onFocusChanged: (next) => setState(() => focus = next),
+                onSelect: (_) {},
+                onOlder: () {},
+                onNewer: () {},
+                wide: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      PercentRingPainter ring() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<PercentRingPainter>()
+          .single;
+
+      expect(find.text('13 KB'), findsOneWidget);
+      expect(find.text('10 KB'), findsOneWidget);
+      expect(find.text('46%'), findsOneWidget);
+      expect(find.text('Proxy only'), findsNothing);
+      expect(find.text('Direct only'), findsNothing);
+
+      final cards = find.byType(FigureCard);
+      expect(cards, findsNWidgets(2));
+
+      await tester.tap(cards.first);
+      await tester.pumpAndSettle();
+      expect(focus, UsageTrafficFocus.proxy);
+      expect(find.text('Proxy only'), findsOneWidget);
+      expect(tester.widget<FigureCard>(cards.first).isSelected, isTrue);
+      expect(tester.widget<FigureCard>(cards.first).dimmed, isFalse);
+      expect(tester.widget<FigureCard>(cards.first).side.width, 1.5);
+      expect(tester.widget<FigureCard>(cards.last).isSelected, isFalse);
+      expect(tester.widget<FigureCard>(cards.last).dimmed, isTrue);
+      expect(tester.widget<FigureCard>(cards.last).side, BorderSide.none);
+      expect(find.text('6 KB'), findsWidgets);
+      expect(find.text('4 KB'), findsOneWidget);
+      expect(find.text('2 KB'), findsOneWidget);
+      expect(find.text('3 KB'), findsOneWidget);
+      expect(find.text('46%'), findsOneWidget);
+      expect(find.bySemanticsLabel('46% proxied'), findsOneWidget);
+
+      await tester.tap(cards.last);
+      await tester.pumpAndSettle();
+      expect(focus, UsageTrafficFocus.direct);
+      expect(find.text('Direct only'), findsOneWidget);
+      expect(tester.widget<FigureCard>(cards.last).isSelected, isTrue);
+      expect(tester.widget<FigureCard>(cards.first).dimmed, isTrue);
+      expect(find.text('7 KB'), findsWidgets);
+      expect(find.text('5 KB'), findsOneWidget);
+      expect(find.text('2 KB'), findsOneWidget);
+      expect(find.text('54%'), findsOneWidget);
+      expect(ring().value, closeTo(0.54, 0.01));
+      expect(find.bySemanticsLabel('54% direct'), findsOneWidget);
+
+      await tester.tap(cards.last);
+      await tester.pumpAndSettle();
+      expect(focus, UsageTrafficFocus.all);
+      expect(find.text('Direct only'), findsNothing);
+      expect(find.text('13 KB'), findsOneWidget);
+      expect(find.text('46%'), findsOneWidget);
+
+      await tester.tap(cards.first);
+      await tester.pump();
+      await tester.tap(cards.last);
+      await tester.pump();
+      await tester.tap(cards.first);
+      await tester.pumpAndSettle();
+      expect(focus, UsageTrafficFocus.proxy);
+      expect(tester.takeException(), isNull);
+      expect(ring().value.isFinite, isTrue);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await tester.tap(find.text('Proxy only'));
+      await tester.pumpAndSettle();
+      expect(focus, UsageTrafficFocus.all);
+      expect(find.text('Proxy only'), findsNothing);
+    },
+  );
+
+  testWidgets('focus switch settles immediately under reduced motion', (
+    tester,
+  ) async {
+    final range = UsageRange(UsagePeriod.week, 0, DateTime(2024, 3, 14));
+    final bars = [
+      const UsageSum(proxyDown: 3 * 1024, directDown: 7 * 1024),
+      for (var i = 1; i < range.barCount; i++) const UsageSum(),
+    ];
+    var focus = UsageTrafficFocus.all;
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: TestApp(
+          wrapInProviderScope: true,
+          child: StatefulBuilder(
+            builder: (context, setState) => SingleChildScrollView(
+              child: UsageSummary(
+                range: range,
+                bars: bars,
+                selected: null,
+                focus: focus,
+                onFocusChanged: (next) => setState(() => focus = next),
+                onSelect: (_) {},
+                onOlder: () {},
+                onNewer: () {},
+                wide: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byType(FigureCard).last);
+    await tester.pump();
+
+    expect(focus, UsageTrafficFocus.direct);
+    expect(find.text('70%'), findsOneWidget);
+    expect(find.text('Direct only'), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 }

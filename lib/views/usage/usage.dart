@@ -103,6 +103,7 @@ class _UsageViewState extends ConsumerState<UsageView>
   late final ScrollController _controller;
   late var _period = ref.read(appSettingProvider).usagePeriod;
   var _dimension = UsageDimension.app;
+  var _focus = UsageTrafficFocus.all;
   var _offset = 0;
   var _today = _currentDay();
   int? _selected;
@@ -167,7 +168,9 @@ class _UsageViewState extends ConsumerState<UsageView>
     final bars = ref.watch(usageBarsProvider(range)).value;
     final tops = {
       for (final dimension in _dimensions)
-        dimension: ref.watch(usageTopProvider(dimension, from, to)),
+        dimension: ref.watch(
+          usageTopProvider(dimension, from, to, focus: _focus),
+        ),
     };
     if (bars != null &&
         tops.values.every((top) => top.hasValue || top.hasError)) {
@@ -221,6 +224,7 @@ class _UsageViewState extends ConsumerState<UsageView>
             range: range,
             from: from,
             to: to,
+            focus: _focus,
           ),
     ];
     return [
@@ -256,6 +260,8 @@ class _UsageViewState extends ConsumerState<UsageView>
         range: range,
         bars: bars,
         selected: selected,
+        focus: _focus,
+        onFocusChanged: (value) => setState(() => _focus = value),
         wide: wide,
         onSelect: (index) {
           if (range == UsageRange(_period, _offset, _today)) {
@@ -358,6 +364,7 @@ class _Ranking extends StatelessWidget {
     required this.range,
     required this.from,
     required this.to,
+    required this.focus,
   });
 
   final UsageDimension dimension;
@@ -367,6 +374,7 @@ class _Ranking extends StatelessWidget {
   final UsageRange range;
   final int from;
   final int to;
+  final UsageTrafficFocus focus;
 
   @override
   Widget build(BuildContext context) {
@@ -444,6 +452,7 @@ class _Ranking extends StatelessWidget {
           range: range,
           from: from,
           to: to,
+          focus: focus,
         ),
       ),
     );

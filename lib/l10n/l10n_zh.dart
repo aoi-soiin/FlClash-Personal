@@ -78,6 +78,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageThisMonthTotal => '本月总流量';
 
   @override
+  String get usageTodayProxy => '今日代理';
+
+  @override
+  String get usageThisWeekProxy => '本周代理';
+
+  @override
+  String get usageThisMonthProxy => '本月代理';
+
+  @override
   String get usagePrevious => '上一段';
 
   @override
@@ -104,6 +113,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String usageProxyShare(Object percent) {
     return '代理占 $percent%';
   }
+
+  @override
+  String usageDirectShare(Object percent) {
+    return '直连占 $percent%';
+  }
+
+  @override
+  String get usageProxyOnly => '仅看代理';
+
+  @override
+  String get usageDirectOnly => '仅看直连';
 
   @override
   String usageLargestShown(Object count) {

@@ -16,6 +16,8 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import 'usage_bars.dart';
 
+part 'usage_ring.dart';
+
 String usageRangeTitle(BuildContext context, UsageRange range) =>
     _usageRangeName(context, range) ?? usageRangeDates(context, range);
 
@@ -85,10 +87,20 @@ class UsageCard extends StatelessWidget {
   }
 }
 
+String? usageFocusLabel(BuildContext context, UsageTrafficFocus focus) {
+  final l = context.appLocalizations;
+  return switch (focus) {
+    UsageTrafficFocus.all => null,
+    UsageTrafficFocus.proxy => l.usageProxyOnly,
+    UsageTrafficFocus.direct => l.usageDirectOnly,
+  };
+}
+
 class UsageFigures extends StatelessWidget {
   const UsageFigures({
     super.key,
     required this.sum,
+    this.focus = UsageTrafficFocus.all,
     this.caption,
     this.style = AppTextStyle.largeTitle,
     this.unitStyle,
@@ -96,6 +108,7 @@ class UsageFigures extends StatelessWidget {
   });
 
   final UsageSum sum;
+  final UsageTrafficFocus focus;
   final String? caption;
   final AppTextStyle style;
   final TextStyle? unitStyle;
@@ -106,6 +119,7 @@ class UsageFigures extends StatelessWidget {
     final l = context.appLocalizations;
     final secondary = _secondary(context);
     final caption = this.caption;
+    final shown = sum.focused(focus);
     final resolvedUnitStyle =
         unitStyle ??
         AppTextStyle.subheadline
@@ -131,8 +145,8 @@ class UsageFigures extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: RollingFigure(
-                  value: sum.total,
-                  label: dashboardTraffic(sum.total),
+                  value: shown.total,
+                  label: dashboardTraffic(shown.total),
                   style: DashboardText.figure(context, style),
                   unitStyle: resolvedUnitStyle,
                 ),
@@ -145,8 +159,8 @@ class UsageFigures extends StatelessWidget {
                   spacing: 12,
                   children: [
                     for (final (glyph, label, value) in [
-                      (AppGlyphs.arrowDown, l.download, sum.down),
-                      (AppGlyphs.arrowUp, l.upload, sum.up),
+                      (AppGlyphs.arrowDown, l.download, shown.down),
+                      (AppGlyphs.arrowUp, l.upload, shown.up),
                     ])
                       Semantics(
                         label: label,
@@ -173,26 +187,55 @@ class UsageFigures extends StatelessWidget {
             ],
           ),
         ),
-        _UsageRing(sum: sum, size: ringSize),
+        _UsageRing(sum: sum, focus: focus, size: ringSize),
       ],
     );
   }
 }
 
 class UsageSplit extends StatelessWidget {
-  const UsageSplit({super.key, required this.sum});
+  const UsageSplit({
+    super.key,
+    required this.sum,
+    this.focus = UsageTrafficFocus.all,
+    this.onFocusChanged,
+  });
 
   final UsageSum sum;
+  final UsageTrafficFocus focus;
+  final ValueChanged<UsageTrafficFocus>? onFocusChanged;
 
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final dark = colorScheme.brightness == Brightness.dark;
+    final baseFill = context.raisedSurfaceLevel.colorOf(colorScheme);
+    final selectedFill = Color.alphaBlend(
+      colorScheme.primary.withValues(alpha: dark ? 0.16 : 0.09),
+      baseFill,
+    );
+    final selectedSide = BorderSide(
+      color: colorScheme.primary.withValues(alpha: dark ? 0.85 : 0.75),
+      width: 1.5,
+    );
+    final onChanged = onFocusChanged;
     return Row(
       spacing: 10,
       children: [
-        for (final (label, value, color) in [
-          (l.usageProxy, sum.proxy, context.colorScheme.primary),
-          (l.direct, sum.direct, DashboardColors.of(context).series2),
+        for (final (target, label, value, color) in [
+          (
+            UsageTrafficFocus.proxy,
+            l.usageProxy,
+            sum.proxy,
+            colorScheme.primary,
+          ),
+          (
+            UsageTrafficFocus.direct,
+            l.direct,
+            sum.direct,
+            DashboardColors.of(context).series2,
+          ),
         ])
           Expanded(
             child: FigureCard(
@@ -200,6 +243,15 @@ class UsageSplit extends StatelessWidget {
               label: label,
               figure: dashboardTraffic(value),
               animatedValue: value,
+              isSelected: focus == target,
+              dimmed: focus != UsageTrafficFocus.all && focus != target,
+              fill: focus == target ? selectedFill : null,
+              side: focus == target ? selectedSide : BorderSide.none,
+              onPressed: onChanged == null
+                  ? null
+                  : () => onChanged(
+                      focus == target ? UsageTrafficFocus.all : target,
+                    ),
             ),
           ),
       ],
@@ -291,6 +343,8 @@ class UsageSummary extends StatelessWidget {
     required this.onOlder,
     required this.onNewer,
     required this.wide,
+    this.focus = UsageTrafficFocus.all,
+    this.onFocusChanged,
   });
 
   static const _sideWidth = 280.0;
@@ -303,6 +357,8 @@ class UsageSummary extends StatelessWidget {
   final VoidCallback onOlder;
   final VoidCallback? onNewer;
   final bool wide;
+  final UsageTrafficFocus focus;
+  final ValueChanged<UsageTrafficFocus>? onFocusChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -310,19 +366,29 @@ class UsageSummary extends StatelessWidget {
     final sum = selected != null && selected < bars.length
         ? bars[selected]
         : usageSumOf(bars);
+    final shownBars = focus == UsageTrafficFocus.all
+        ? bars
+        : [for (final bar in bars) bar.focused(focus)];
+    final onFocus = onFocusChanged;
     final header = _Header(
       range: range,
       selected: selected,
+      focus: focus,
+      onClearFocus: onFocus == null
+          ? null
+          : () => onFocus(UsageTrafficFocus.all),
       onOlder: onOlder,
       onNewer: onNewer,
     );
     final chart = _Chart(
       range: range,
-      bars: bars,
+      bars: shownBars,
       selected: selected,
       onSelect: onSelect,
       wide: wide,
     );
+    final figures = UsageFigures(sum: sum, focus: focus);
+    final split = UsageSplit(sum: sum, focus: focus, onFocusChanged: onFocus);
     return UsageCard(
       padding: wide ? LargeCardInsets.wide : LargeCardInsets.narrow,
       child: wide
@@ -338,9 +404,9 @@ class UsageSummary extends StatelessWidget {
                       children: [
                         header,
                         const SizedBox(height: _blockSpacing),
-                        UsageFigures(sum: sum),
+                        figures,
                         const Expanded(child: SizedBox(height: _blockSpacing)),
-                        UsageSplit(sum: sum),
+                        split,
                       ],
                     ),
                   ),
@@ -351,12 +417,7 @@ class UsageSummary extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: _blockSpacing,
-              children: [
-                header,
-                UsageFigures(sum: sum),
-                chart,
-                UsageSplit(sum: sum),
-              ],
+              children: [header, figures, chart, split],
             ),
     );
   }
@@ -366,12 +427,16 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.range,
     required this.selected,
+    required this.focus,
+    required this.onClearFocus,
     required this.onOlder,
     required this.onNewer,
   });
 
   final UsageRange range;
   final int? selected;
+  final UsageTrafficFocus focus;
+  final VoidCallback? onClearFocus;
   final VoidCallback onOlder;
   final VoidCallback? onNewer;
 
@@ -385,6 +450,7 @@ class _Header extends StatelessWidget {
         : _usageRangeName(context, range) == null
         ? _usageRangeAge(context, range)
         : usageRangeDates(context, range);
+    final focusLabel = usageFocusLabel(context, focus);
     return Row(
       spacing: 8,
       children: [
@@ -392,13 +458,26 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                selected == null
-                    ? title
-                    : usageBarName(context, range, selected),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.headline.of(context),
+              Row(
+                spacing: 8,
+                children: [
+                  Flexible(
+                    child: Text(
+                      selected == null
+                          ? title
+                          : usageBarName(context, range, selected),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.headline.of(context),
+                    ),
+                  ),
+                  if (focusLabel != null)
+                    _FocusBadge(
+                      focus: focus,
+                      label: focusLabel,
+                      onTap: onClearFocus,
+                    ),
+                ],
               ),
               Text(
                 subtitle,
@@ -432,6 +511,65 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FocusBadge extends StatelessWidget {
+  const _FocusBadge({
+    required this.focus,
+    required this.label,
+    required this.onTap,
+  });
+
+  final UsageTrafficFocus focus;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final dark = colorScheme.brightness == Brightness.dark;
+    final dot = focus == UsageTrafficFocus.direct
+        ? DashboardColors.of(context).series2
+        : colorScheme.primary;
+    final badge = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: colorScheme.primary.withValues(alpha: dark ? 0.16 : 0.10),
+        shape: AppShape.full,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 5,
+          children: [
+            DecoratedBox(
+              decoration: ShapeDecoration(color: dot, shape: AppShape.circle),
+              child: const SizedBox.square(dimension: 6),
+            ),
+            Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: AppTextStyle.caption2
+                  .of(context, emphasized: true)
+                  .copyWith(color: colorScheme.primary),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return badge;
+    return Semantics(
+      button: true,
+      selected: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: badge,
+      ),
     );
   }
 }
@@ -546,157 +684,6 @@ class _AxisLabel extends StatelessWidget {
           style: AppTextStyle.caption2
               .of(context)
               .copyWith(color: context.colorScheme.onSurfaceVariant),
-        ),
-      ),
-    );
-  }
-}
-
-class _UsageRing extends StatefulWidget {
-  const _UsageRing({required this.sum, required this.size});
-
-  final UsageSum sum;
-  final double size;
-
-  @override
-  State<_UsageRing> createState() => _UsageRingState();
-}
-
-class _UsageRingState extends State<_UsageRing>
-    with SingleTickerProviderStateMixin {
-  static final _blendSpring = SpringDescription.withDampingRatio(
-    mass: 1,
-    stiffness: 576,
-    ratio: 1,
-  );
-
-  late final Ticker _ticker = createTicker(_tick);
-  final _time = ValueNotifier<double>(0);
-  late final UsageSpring _value = UsageSpring(_targetValue, clamp01: true);
-  late final UsageSpring _emptyBlend = UsageSpring(_targetEmpty, clamp01: true);
-  double _origin = 0;
-
-  bool get _isEmpty => widget.sum.total == 0;
-  double get _targetValue => _isEmpty ? 0 : widget.sum.proxyPercent / 100;
-  double get _targetEmpty => _isEmpty ? 1 : 0;
-
-  void _tick(Duration elapsed) {
-    final t = _origin + elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    final done =
-        _value.isDone(t, tolerance: 0.001) &&
-        _emptyBlend.isDone(t, tolerance: 0.005);
-    if (done) {
-      _ticker.stop();
-      _value.snap(_value.target, t);
-      _emptyBlend.snap(_emptyBlend.target, t);
-    }
-    _time.value = t;
-  }
-
-  void _snap() {
-    _ticker.stop();
-    final t = _time.value;
-    _value.snap(_targetValue, t);
-    _emptyBlend.snap(_targetEmpty, t);
-  }
-
-  void _retarget() {
-    final target = _targetValue;
-    final targetEmpty = _targetEmpty;
-    if ((_value.target - target).abs() <= 1e-6 &&
-        (_emptyBlend.target - targetEmpty).abs() <= 1e-6) {
-      return;
-    }
-    final t = _time.value;
-    final delay = !_ticker.isActive
-        ? usageRingStagger.inMicroseconds / Duration.microsecondsPerSecond
-        : 0.0;
-    _value.retarget(target, t, usageSpring, delay: delay);
-    _emptyBlend.retarget(targetEmpty, t, _blendSpring, delay: delay);
-    if (!_ticker.isActive) {
-      _origin = t;
-      _ticker.start();
-    }
-  }
-
-  @override
-  void didUpdateWidget(_UsageRing oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.sum == widget.sum) return;
-    if (context.disableAnimations) {
-      _snap();
-    } else {
-      _retarget();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ticker.dispose();
-    _time.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    final colors = DashboardColors.of(context);
-    final on = context.colorScheme.primary;
-    final emptyTarget = _isEmpty;
-    final percent = widget.sum.proxyPercent;
-    if (context.disableAnimations && _ticker.isActive) {
-      _snap();
-    }
-    return Semantics(
-      label: emptyTarget ? l.usageNoTraffic : l.usageProxyShare(percent),
-      excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: widget.size,
-        child: RepaintBoundary(
-          child: ValueListenableBuilder<double>(
-            valueListenable: _time,
-            builder: (context, t, child) {
-              final value = _value.valueAt(t).clamp(0.0, 1.0);
-              final emptyMix = _emptyBlend.valueAt(t).clamp(0.0, 1.0);
-              final off = Color.lerp(colors.series2, colors.track, emptyMix)!;
-              return CustomPaint(
-                painter: PercentRingPainter(
-                  value: value,
-                  strokeScale: 1.12,
-                  on: on,
-                  off: off,
-                ),
-                child: child,
-              );
-            },
-            child: Padding(
-              padding: EdgeInsets.all(widget.size * 0.22),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RollingFigure(
-                      value: percent,
-                      label: emptyTarget ? '—' : '$percent%',
-                      style: AppTextStyle.headline
-                          .of(context, emphasized: true)
-                          .toTabular,
-                    ),
-                    if (!emptyTarget)
-                      Text(
-                        l.usageProxy,
-                        style: AppTextStyle.caption2
-                            .of(context)
-                            .copyWith(
-                              color: context.colorScheme.onSurfaceVariant,
-                            ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

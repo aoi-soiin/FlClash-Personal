@@ -243,6 +243,24 @@ abstract class AppLocalizations {
   /// **'This month’s total'**
   String get usageThisMonthTotal;
 
+  /// No description provided for @usageTodayProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s proxy'**
+  String get usageTodayProxy;
+
+  /// No description provided for @usageThisWeekProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'This week’s proxy'**
+  String get usageThisWeekProxy;
+
+  /// No description provided for @usageThisMonthProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'This month’s proxy'**
+  String get usageThisMonthProxy;
+
   /// No description provided for @usagePrevious.
   ///
   /// In en, this message translates to:
@@ -290,6 +308,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% proxied'**
   String usageProxyShare(Object percent);
+
+  /// No description provided for @usageDirectShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% direct'**
+  String usageDirectShare(Object percent);
+
+  /// No description provided for @usageProxyOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy only'**
+  String get usageProxyOnly;
+
+  /// No description provided for @usageDirectOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct only'**
+  String get usageDirectOnly;
 
   /// No description provided for @usageLargestShown.
   ///

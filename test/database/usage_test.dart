@@ -60,9 +60,29 @@ class _FailsASlice extends QueryInterceptor {
 void main() {
   test('the proxied percent rounds a half up and is 0 for nothing', () {
     expect(const UsageSum(proxyUp: 29, directUp: 171).proxyPercent, 15);
+    expect(const UsageSum(proxyUp: 29, directUp: 171).directPercent, 85);
     expect(const UsageSum(proxyUp: 1, directUp: 2).proxyPercent, 33);
+    expect(const UsageSum(proxyUp: 1, directUp: 2).directPercent, 67);
     expect(const UsageSum(proxyDown: 2, directDown: 1).proxyPercent, 67);
+    expect(const UsageSum(proxyDown: 2, directDown: 1).directPercent, 33);
     expect(const UsageSum().proxyPercent, 0);
+    expect(const UsageSum().directPercent, 0);
+
+    const mixed = UsageSum(
+      proxyUp: 10,
+      proxyDown: 20,
+      directUp: 30,
+      directDown: 40,
+    );
+    expect(mixed.focused(UsageTrafficFocus.all), mixed);
+    expect(
+      mixed.focused(UsageTrafficFocus.proxy),
+      const UsageSum(proxyUp: 10, proxyDown: 20),
+    );
+    expect(
+      mixed.focused(UsageTrafficFocus.direct),
+      const UsageSum(directUp: 30, directDown: 40),
+    );
   });
 
   late UsageDatabase database;
@@ -373,6 +393,111 @@ void main() {
       ],
     );
   });
+
+  test(
+    'ranking and nameCount filter proxy and direct traffic before limiting',
+    () async {
+      await database.ingest(1, [
+        for (var i = 0; i < 5; i++)
+          _sample(
+            first,
+            app: 'direct$i',
+            domain: 'direct$i.example',
+            node: 'DIRECT',
+            direct: true,
+            up: 1000 * (i + 1),
+            down: 1000,
+          ),
+        _sample(
+          first,
+          app: 'proxyOnly',
+          domain: 'proxy.example',
+          node: 'HK',
+          direct: false,
+          up: 50,
+          down: 100,
+        ),
+        _sample(
+          first,
+          app: 'mixed',
+          domain: 'mixed.example',
+          node: 'HK',
+          direct: false,
+          up: 20,
+          down: 40,
+        ),
+        _sample(
+          first,
+          app: 'mixed',
+          domain: 'mixed.example',
+          node: 'DIRECT',
+          direct: true,
+          up: 500,
+          down: 500,
+        ),
+      ]);
+
+      expect(
+        await database.ranking(
+          UsageDimension.app,
+          20260301,
+          20260301,
+          direct: false,
+          limit: 5,
+        ),
+        [
+          (name: 'proxyOnly', up: 50, down: 100, direct: 0),
+          (name: 'mixed', up: 20, down: 40, direct: 0),
+        ],
+      );
+      expect(
+        await database.nameCount(
+          UsageDimension.app,
+          20260301,
+          20260301,
+          direct: false,
+        ),
+        2,
+      );
+      expect(
+        await database.ranking(
+          UsageDimension.app,
+          20260301,
+          20260301,
+          direct: true,
+          limit: 5,
+        ),
+        hasLength(5),
+      );
+      expect(
+        await database.nameCount(
+          UsageDimension.app,
+          20260301,
+          20260301,
+          direct: true,
+        ),
+        6,
+      );
+      expect(
+        await database.ranking(
+          UsageDimension.node,
+          20260301,
+          20260301,
+          direct: false,
+        ),
+        [(name: 'HK', up: 70, down: 140, direct: 0)],
+      );
+      expect(
+        await database.ranking(
+          UsageDimension.node,
+          20260301,
+          20260301,
+          direct: true,
+        ),
+        [(name: 'DIRECT', up: 15500, down: 5500, direct: 21000)],
+      );
+    },
+  );
 
   test(
     "the Core's traffic alone shows as this app under its executable",

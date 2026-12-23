@@ -93,17 +93,25 @@ Stream<List<UsageSum>> usageBars(Ref ref, UsageRange range) {
 }
 
 @riverpod
-Stream<UsageTop> usageTop(Ref ref, UsageDimension dimension, int from, int to) {
+Stream<UsageTop> usageTop(
+  Ref ref,
+  UsageDimension dimension,
+  int from,
+  int to, {
+  UsageTrafficFocus focus = UsageTrafficFocus.all,
+}) {
+  final direct = focus.directFilter;
   return _watched(() async {
     final rows = await usageDatabase.ranking(
       dimension,
       from,
       to,
+      direct: direct,
       limit: _topCount,
     );
     final count = rows.length < _topCount
         ? rows.length
-        : await usageDatabase.nameCount(dimension, from, to);
+        : await usageDatabase.nameCount(dimension, from, to, direct: direct);
     return (rows: rows, count: count);
   });
 }
@@ -200,8 +208,9 @@ Stream<List<UsageRank>> usageNames(
   UsageDimension dimension,
   int from,
   int to,
-  String query,
-) {
+  String query, {
+  UsageTrafficFocus focus = UsageTrafficFocus.all,
+}) {
   final terms = SearchQuery(query).terms;
   return _watched(
     () => usageDatabase.ranking(
@@ -209,6 +218,7 @@ Stream<List<UsageRank>> usageNames(
       from,
       to,
       terms: terms,
+      direct: focus.directFilter,
       limit: dimension == UsageDimension.domain ? usageAllLimit + 1 : null,
     ),
   );
@@ -220,8 +230,9 @@ AsyncValue<UsageAll> usageAll(
   UsageDimension dimension,
   int from,
   int to,
-  String query,
-) {
+  String query, {
+  UsageTrafficFocus focus = UsageTrafficFocus.all,
+}) {
   final search = SearchQuery(query);
   final inDatabase = dimension == UsageDimension.domain || search.isEmpty;
   final names = ref.watch(
@@ -230,6 +241,7 @@ AsyncValue<UsageAll> usageAll(
       from,
       to,
       dimension == UsageDimension.domain ? search.terms.join(' ') : '',
+      focus: focus,
     ),
   );
   return names.whenData((rows) {

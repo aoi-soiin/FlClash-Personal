@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'usage.dart';
 import 'usage_detail.dart';
+import 'usage_summary.dart';
 
 class UsageAllView extends ConsumerStatefulWidget {
   const UsageAllView({
@@ -20,6 +21,7 @@ class UsageAllView extends ConsumerStatefulWidget {
     required this.range,
     required this.from,
     required this.to,
+    this.focus = UsageTrafficFocus.all,
   });
 
   final UsageDimension dimension;
@@ -27,6 +29,7 @@ class UsageAllView extends ConsumerStatefulWidget {
   final UsageRange range;
   final int from;
   final int to;
+  final UsageTrafficFocus focus;
 
   @override
   ConsumerState<UsageAllView> createState() => _UsageAllViewState();
@@ -53,7 +56,13 @@ class _UsageAllViewState extends ConsumerState<UsageAllView> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(
-      usageAllProvider(widget.dimension, widget.from, widget.to, _query),
+      usageAllProvider(
+        widget.dimension,
+        widget.from,
+        widget.to,
+        _query,
+        focus: widget.focus,
+      ),
     );
     final error = state.error;
     // A new query's first read keeps the last list up until it lands.
@@ -84,6 +93,7 @@ class _UsageAllViewState extends ConsumerState<UsageAllView> {
                 range: widget.range,
                 from: widget.from,
                 to: widget.to,
+                focus: widget.focus,
                 total: total,
                 all: all,
               ),
@@ -99,6 +109,7 @@ class _List extends StatelessWidget {
     required this.range,
     required this.from,
     required this.to,
+    required this.focus,
     required this.total,
     required this.all,
   });
@@ -108,6 +119,7 @@ class _List extends StatelessWidget {
   final UsageRange range;
   final int from;
   final int to;
+  final UsageTrafficFocus focus;
   final UsageSum? total;
   final UsageAll all;
 
@@ -115,12 +127,13 @@ class _List extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = all.rows;
     final largest = usageLargest(rows);
-    final total = this.total;
+    final total = this.total?.focused(focus);
+    final focusLabel = usageFocusLabel(context, focus);
     final content = SliverSections(
       bottom: 20,
       slivers: [
         generateSliverSection<UsageRank>(
-          title: scope,
+          title: focusLabel == null ? scope : '$scope · $focusLabel',
           trailing: total == null
               ? null
               : Text(

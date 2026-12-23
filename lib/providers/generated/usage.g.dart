@@ -179,7 +179,8 @@ final class UsageTopProvider
     with $FutureModifier<UsageTop>, $StreamProvider<UsageTop> {
   UsageTopProvider._({
     required UsageTopFamily super.from,
-    required (UsageDimension, int, int) super.argument,
+    required (UsageDimension, int, int, {UsageTrafficFocus focus})
+    super.argument,
   }) : super(
          retry: null,
          name: r'usageTopProvider',
@@ -205,8 +206,15 @@ final class UsageTopProvider
 
   @override
   Stream<UsageTop> create(Ref ref) {
-    final argument = this.argument as (UsageDimension, int, int);
-    return usageTop(ref, argument.$1, argument.$2, argument.$3);
+    final argument =
+        this.argument as (UsageDimension, int, int, {UsageTrafficFocus focus});
+    return usageTop(
+      ref,
+      argument.$1,
+      argument.$2,
+      argument.$3,
+      focus: argument.focus,
+    );
   }
 
   @override
@@ -220,13 +228,13 @@ final class UsageTopProvider
   }
 }
 
-String _$usageTopHash() => r'18d3f5158da1a33651c8123bb00fc5425bba7799';
+String _$usageTopHash() => r'a090299db70315fc7dc16e9288cf1c085f1ddcab';
 
 final class UsageTopFamily extends $Family
     with
         $FunctionalFamilyOverride<
           Stream<UsageTop>,
-          (UsageDimension, int, int)
+          (UsageDimension, int, int, {UsageTrafficFocus focus})
         > {
   UsageTopFamily._()
     : super(
@@ -237,8 +245,15 @@ final class UsageTopFamily extends $Family
         isAutoDispose: true,
       );
 
-  UsageTopProvider call(UsageDimension dimension, int from, int to) =>
-      UsageTopProvider._(argument: (dimension, from, to), from: this);
+  UsageTopProvider call(
+    UsageDimension dimension,
+    int from,
+    int to, {
+    UsageTrafficFocus focus = UsageTrafficFocus.all,
+  }) => UsageTopProvider._(
+    argument: (dimension, from, to, focus: focus),
+    from: this,
+  );
 
   @override
   String toString() => r'usageTopProvider';
@@ -447,7 +462,8 @@ final class UsageNamesProvider
   /// A failed read stands as an error until the next stored batch reads again.
   UsageNamesProvider._({
     required UsageNamesFamily super.from,
-    required (UsageDimension, int, int, String) super.argument,
+    required (UsageDimension, int, int, String, {UsageTrafficFocus focus})
+    super.argument,
   }) : super(
          retry: _noRetry,
          name: r'usageNamesProvider',
@@ -474,8 +490,17 @@ final class UsageNamesProvider
 
   @override
   Stream<List<UsageRank>> create(Ref ref) {
-    final argument = this.argument as (UsageDimension, int, int, String);
-    return usageNames(ref, argument.$1, argument.$2, argument.$3, argument.$4);
+    final argument =
+        this.argument
+            as (UsageDimension, int, int, String, {UsageTrafficFocus focus});
+    return usageNames(
+      ref,
+      argument.$1,
+      argument.$2,
+      argument.$3,
+      argument.$4,
+      focus: argument.focus,
+    );
   }
 
   @override
@@ -489,7 +514,7 @@ final class UsageNamesProvider
   }
 }
 
-String _$usageNamesHash() => r'bf36eb758bef205f47ef1722e33dd0d79085d657';
+String _$usageNamesHash() => r'601d8942ae0f43b3cdec8a9bb4859d47fb0e0ba9';
 
 /// Domains are searched in the database, which keeps their many names off the
 /// UI isolate; apps and nodes are few, and are searched by how they are shown.
@@ -499,7 +524,7 @@ final class UsageNamesFamily extends $Family
     with
         $FunctionalFamilyOverride<
           Stream<List<UsageRank>>,
-          (UsageDimension, int, int, String)
+          (UsageDimension, int, int, String, {UsageTrafficFocus focus})
         > {
   UsageNamesFamily._()
     : super(
@@ -518,8 +543,12 @@ final class UsageNamesFamily extends $Family
     UsageDimension dimension,
     int from,
     int to,
-    String query,
-  ) => UsageNamesProvider._(argument: (dimension, from, to, query), from: this);
+    String query, {
+    UsageTrafficFocus focus = UsageTrafficFocus.all,
+  }) => UsageNamesProvider._(
+    argument: (dimension, from, to, query, focus: focus),
+    from: this,
+  );
 
   @override
   String toString() => r'usageNamesProvider';
@@ -538,7 +567,8 @@ final class UsageAllProvider
     with $Provider<AsyncValue<UsageAll>> {
   UsageAllProvider._({
     required UsageAllFamily super.from,
-    required (UsageDimension, int, int, String) super.argument,
+    required (UsageDimension, int, int, String, {UsageTrafficFocus focus})
+    super.argument,
   }) : super(
          retry: null,
          name: r'usageAllProvider',
@@ -565,8 +595,17 @@ final class UsageAllProvider
 
   @override
   AsyncValue<UsageAll> create(Ref ref) {
-    final argument = this.argument as (UsageDimension, int, int, String);
-    return usageAll(ref, argument.$1, argument.$2, argument.$3, argument.$4);
+    final argument =
+        this.argument
+            as (UsageDimension, int, int, String, {UsageTrafficFocus focus});
+    return usageAll(
+      ref,
+      argument.$1,
+      argument.$2,
+      argument.$3,
+      argument.$4,
+      focus: argument.focus,
+    );
   }
 
   /// {@macro riverpod.override_with_value}
@@ -588,13 +627,13 @@ final class UsageAllProvider
   }
 }
 
-String _$usageAllHash() => r'f30b28ced38d3c662f8dbfbd0eb4439833808c95';
+String _$usageAllHash() => r'f67676e965d71885552d8ae3d8ef3c9364f173a3';
 
 final class UsageAllFamily extends $Family
     with
         $FunctionalFamilyOverride<
           AsyncValue<UsageAll>,
-          (UsageDimension, int, int, String)
+          (UsageDimension, int, int, String, {UsageTrafficFocus focus})
         > {
   UsageAllFamily._()
     : super(
@@ -609,8 +648,12 @@ final class UsageAllFamily extends $Family
     UsageDimension dimension,
     int from,
     int to,
-    String query,
-  ) => UsageAllProvider._(argument: (dimension, from, to, query), from: this);
+    String query, {
+    UsageTrafficFocus focus = UsageTrafficFocus.all,
+  }) => UsageAllProvider._(
+    argument: (dimension, from, to, query, focus: focus),
+    from: this,
+  );
 
   @override
   String toString() => r'usageAllProvider';

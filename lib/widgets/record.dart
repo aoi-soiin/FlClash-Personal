@@ -407,6 +407,11 @@ class FigureCard extends StatelessWidget {
   final String figure;
   final int? animatedValue;
   final List<Widget> below;
+  final bool isSelected;
+  final bool dimmed;
+  final VoidCallback? onPressed;
+  final Color? fill;
+  final BorderSide side;
 
   const FigureCard({
     super.key,
@@ -416,6 +421,11 @@ class FigureCard extends StatelessWidget {
     required this.figure,
     this.animatedValue,
     this.below = const [],
+    this.isSelected = false,
+    this.dimmed = false,
+    this.onPressed,
+    this.fill,
+    this.side = BorderSide.none,
   });
 
   @override
@@ -432,57 +442,77 @@ class FigureCard extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: caption,
     );
-    return Card(
-      shape: AppShape.all(AppCorner.lg),
-      child: Padding(
-        padding: figureCardPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 2,
-          children: [
-            if (dot != null)
-              Row(
-                spacing: 6,
-                children: [
-                  DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: dot,
-                      shape: AppShape.circle,
-                    ),
-                    child: const SizedBox.square(dimension: 8),
-                  ),
-                  Flexible(child: labelText),
-                ],
-              )
-            else if (glyph == null)
-              labelText
-            else
-              Row(
-                spacing: 4,
-                children: [
-                  GlyphIcon(
-                    glyph,
-                    size: footnoteGlyphSize,
-                    color: caption.color,
-                  ),
-                  Flexible(child: labelText),
-                ],
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        if (dot != null)
+          Row(
+            spacing: 6,
+            children: [
+              DecoratedBox(
+                decoration: ShapeDecoration(color: dot, shape: AppShape.circle),
+                child: const SizedBox.square(dimension: 8),
               ),
-            if (animatedValue case final value?)
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: RollingFigure(
-                  value: value,
-                  label: figure,
-                  style: figureStyle,
-                ),
-              )
-            else
-              Text(figure, maxLines: 1, style: figureStyle),
-            ...below,
-          ],
-        ),
+              Flexible(child: labelText),
+            ],
+          )
+        else if (glyph == null)
+          labelText
+        else
+          Row(
+            spacing: 4,
+            children: [
+              GlyphIcon(glyph, size: footnoteGlyphSize, color: caption.color),
+              Flexible(child: labelText),
+            ],
+          ),
+        if (animatedValue case final value?)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: RollingFigure(
+              value: value,
+              label: figure,
+              style: figureStyle,
+            ),
+          )
+        else
+          Text(figure, maxLines: 1, style: figureStyle),
+        ...below,
+      ],
+    );
+    if (onPressed == null &&
+        side == BorderSide.none &&
+        fill == null &&
+        !dimmed) {
+      return Card(
+        shape: AppShape.all(AppCorner.lg),
+        child: Padding(padding: figureCardPadding, child: body),
+      );
+    }
+    final colorScheme = context.colorScheme;
+    final level = context.raisedSurfaceLevel;
+    final surface = PressSurface(
+      fill: fill ?? level.colorOf(colorScheme),
+      shape: AppShape.lg,
+      side: side,
+      padding: figureCardPadding,
+      minimum: BoxConstraints(
+        minWidth: Card.minimumSize.width,
+        minHeight: Card.minimumSize.height,
       ),
+      tapTarget: Card.tapTargetOf(context),
+      onPressed: onPressed,
+      selected: isSelected,
+      child: SurfaceScope(level: level, child: body),
+    );
+    return AnimatedOpacity(
+      opacity: dimmed ? 0.54 : 1.0,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      child: surface,
     );
   }
 }

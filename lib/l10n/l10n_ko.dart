@@ -78,6 +78,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageThisMonthTotal => '이번 달 전체 트래픽';
 
   @override
+  String get usageTodayProxy => '오늘 프록시';
+
+  @override
+  String get usageThisWeekProxy => '이번 주 프록시';
+
+  @override
+  String get usageThisMonthProxy => '이번 달 프록시';
+
+  @override
   String get usagePrevious => '이전';
 
   @override
@@ -104,6 +113,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String usageProxyShare(Object percent) {
     return '프록시 $percent%';
   }
+
+  @override
+  String usageDirectShare(Object percent) {
+    return '직접 $percent%';
+  }
+
+  @override
+  String get usageProxyOnly => '프록시만';
+
+  @override
+  String get usageDirectOnly => '직접만';
 
   @override
   String usageLargestShown(Object count) {

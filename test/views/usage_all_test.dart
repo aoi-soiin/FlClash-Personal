@@ -382,6 +382,7 @@ class _Recording extends UsageDatabase {
     int to, {
     UsageItem? within,
     List<String> terms = const [],
+    bool? direct,
     int? limit,
   }) async {
     final rows = await super.ranking(
@@ -390,6 +391,7 @@ class _Recording extends UsageDatabase {
       to,
       within: within,
       terms: terms,
+      direct: direct,
       limit: limit,
     );
     delivered.add((dimension, limit, rows.length));
@@ -407,6 +409,7 @@ class _UnsearchableNames extends UsageDatabase {
     int to, {
     UsageItem? within,
     List<String> terms = const [],
+    bool? direct,
     int? limit,
   }) async {
     if (terms.contains('bad')) {
@@ -418,6 +421,7 @@ class _UnsearchableNames extends UsageDatabase {
       to,
       within: within,
       terms: terms,
+      direct: direct,
       limit: limit,
     );
   }

@@ -78,6 +78,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get usageThisMonthTotal => 'Total du mois';
 
   @override
+  String get usageTodayProxy => 'Proxy du jour';
+
+  @override
+  String get usageThisWeekProxy => 'Proxy de la semaine';
+
+  @override
+  String get usageThisMonthProxy => 'Proxy du mois';
+
+  @override
   String get usagePrevious => 'Précédent';
 
   @override
@@ -104,6 +113,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String usageProxyShare(Object percent) {
     return '$percent % via proxy';
   }
+
+  @override
+  String usageDirectShare(Object percent) {
+    return '$percent % en direct';
+  }
+
+  @override
+  String get usageProxyOnly => 'Proxy uniquement';
+
+  @override
+  String get usageDirectOnly => 'Direct uniquement';
 
   @override
   String usageLargestShown(Object count) {

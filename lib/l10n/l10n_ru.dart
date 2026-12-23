@@ -78,6 +78,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageThisMonthTotal => 'Всего за месяц';
 
   @override
+  String get usageTodayProxy => 'Прокси за сегодня';
+
+  @override
+  String get usageThisWeekProxy => 'Прокси за неделю';
+
+  @override
+  String get usageThisMonthProxy => 'Прокси за месяц';
+
+  @override
   String get usagePrevious => 'Назад';
 
   @override
@@ -104,6 +113,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String usageProxyShare(Object percent) {
     return 'Через прокси: $percent%';
   }
+
+  @override
+  String usageDirectShare(Object percent) {
+    return 'Напрямую: $percent%';
+  }
+
+  @override
+  String get usageProxyOnly => 'Только прокси';
+
+  @override
+  String get usageDirectOnly => 'Только прямой';
 
   @override
   String usageLargestShown(Object count) {
